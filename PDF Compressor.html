@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF Compressor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&amp;family=Hind+Siliguri:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--text:#18202b;--muted:#667085;--line:#dde2ea;--accent:#2563eb;--accent-t:#fff;--soft:#eef3ff;--ok:#15803d;--bad:#b91c1c;--warn:#b45309;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--card:#181d24;--text:#e9edf2;--muted:#95a0b0;--line:#2b323c;--accent:#5b8def;--accent-t:#0b1220;--soft:#1b2640;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1318;--card:#181d24;--text:#e9edf2;--muted:#95a0b0;--line:#2b323c;--accent:#5b8def;--accent-t:#0b1220;--soft:#1b2640;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;line-height:1.5}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+.top{max-width:1480px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:14px}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--accent);color:var(--accent-t);display:grid;place-items:center;font-size:20px}
+.top h1{font-size:1.25rem;margin:0}.top p{margin:0;color:var(--muted);font-size:.85rem}
+.badge{margin-left:auto;font-size:.8rem;color:var(--ok);border:1px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.wrap{max-width:1480px;margin:0 auto;padding:24px 28px 40px;display:grid;grid-template-columns:360px 1fr;gap:24px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+aside{position:sticky;top:20px}
+h2{font-size:1rem;margin:0 0 4px}
+label.t{display:block;font-weight:600;margin:16px 0 6px;font-size:.9rem}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;cursor:pointer}
+.presets button{padding:10px 4px;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;font-weight:600;font-size:.86rem}
+.presets button small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.presets button.on{border-color:var(--accent);background:var(--soft)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}
+select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.9rem}
+.chk input{margin-top:5px;accent-color:var(--accent)}.chk small{display:block;color:var(--muted)}
+.btn{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-t);font-weight:600}
+.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.sm{padding:6px 12px;font-size:.85rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.full{width:100%;margin-top:18px}
+.note{color:var(--muted);font-size:.82rem;margin:12px 0 0}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:34px 16px;text-align:center;cursor:pointer;transition:.15s;background:var(--card)}
+#drop.over,#drop:hover,#drop:focus-visible{border-color:var(--accent);background:var(--soft);outline:0}
+#drop strong{display:block;font-size:1.1rem}#drop span{color:var(--muted);font-size:.9rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stats small{display:block;color:var(--muted);font-size:.78rem}.stats strong{font-size:1.2rem}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar .sp{flex:1}
+.list{display:grid;gap:10px}
+.it{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.th{width:56px;height:72px;border-radius:6px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:.7rem}
+.th img{width:100%;height:100%;object-fit:cover}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:.84rem}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+progress{width:100%;height:8px;margin-top:6px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.acts input{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit;width:130px}
+.x{background:transparent;border:0;color:var(--muted);font-size:1.2rem;padding:4px 8px}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+[hidden]{display:none!important}
+@media (max-width:980px){.wrap{grid-template-columns:1fr;padding:16px}aside{position:static}.stats{grid-template-columns:1fr 1fr}.top{padding:12px 16px}.it{grid-template-columns:48px 1fr}.acts{grid-column:1/-1;justify-content:flex-start}}
+:root{--s-bg:#f3f6fb;--s-surf:#fff;--s-ink:#141c2b;--s-muted:#5d6a7e;--s-line:#dce3ee;--s-soft:color-mix(in srgb,#7cc722 13%,#fff);--s-acc:#7cc722;--s-on:#16300a;--s-ok:#3f8f0a;--s-bad:#d12f3c;--s-warn:#b45309;--s-view:#e6ecf5;--s-shadow:0 1px 2px #0f1b330d,0 10px 30px #0f1b3312;--font:"Plus Jakarta Sans","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;--display:"Bricolage Grotesque","Hind Siliguri",system-ui,sans-serif;--bg:var(--s-bg);--card:var(--s-surf);--text:var(--s-ink);--muted:var(--s-muted);--line:var(--s-line);--accent:var(--s-acc);--accent-t:var(--s-on);--soft:var(--s-soft);--ok:var(--s-ok);--bad:var(--s-bad);--warn:var(--s-warn)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s-bg:#0d1118;--s-surf:#161b23;--s-ink:#eaeef4;--s-muted:#9aa5b5;--s-line:#2a323d;--s-soft:color-mix(in srgb,#8fdc3a 16%,#161b23);--s-acc:#8fdc3a;--s-ok:#7fdc4a;--s-bad:#ff7b86;--s-warn:#fbbf24;--s-view:#0a0e14;--s-shadow:0 1px 2px #0006,0 10px 30px #0006;color-scheme:dark}}
+:root[data-theme="dark"]{--s-bg:#0d1118;--s-surf:#161b23;--s-ink:#eaeef4;--s-muted:#9aa5b5;--s-line:#2a323d;--s-soft:color-mix(in srgb,#8fdc3a 16%,#161b23);--s-acc:#8fdc3a;--s-ok:#7fdc4a;--s-bad:#ff7b86;--s-warn:#fbbf24;--s-view:#0a0e14;--s-shadow:0 1px 2px #0006,0 10px 30px #0006;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+body{font-family:var(--font)!important;-webkit-font-smoothing:antialiased}
+.sh{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:12px 24px;padding-top:calc(12px + env(safe-area-inset-top,0px));background:var(--s-surf);border-bottom:1px solid var(--s-line);color:var(--s-ink)}
+.sh .ic{width:46px;height:46px;border-radius:15px;background:var(--s-acc);color:var(--s-on);display:grid;place-items:center;flex:none;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+.sh .ic .i{width:24px;height:24px}
+.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;width:1.15em;height:1.15em}
+.sh h1{font:800 1.3rem/1.1 var(--display);letter-spacing:-.02em;margin:0;color:var(--s-ink)}
+.sh p{margin:3px 0 0;color:var(--s-muted);font-size:.85rem}
+.sh .badge{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--s-ok);background:color-mix(in srgb,var(--s-ok) 12%,var(--s-surf));border-radius:99px;padding:6px 13px;white-space:nowrap}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--s-muted);font-size:.85rem;font-weight:600;counter-reset:s}
+.steps li{display:flex;align-items:center;gap:7px;counter-increment:s}
+.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--s-acc);color:var(--s-on);display:grid;place-items:center;font-size:.75rem;font-weight:700}
+@media (max-width:1000px){.steps{order:9;flex-basis:100%}}
+@media (max-width:520px){.sh{padding:10px 14px}.sh .badge{display:none}}
+#drop{position:relative;border:2px dashed color-mix(in srgb,var(--s-acc) 55%,var(--s-line))!important;border-radius:22px!important;background:linear-gradient(165deg,var(--s-soft),var(--s-surf) 70%)!important}
+#drop:hover,#drop.over,#drop:focus-visible{border-color:var(--s-acc)!important;transform:translateY(-1px)}
+#drop::before{content:"↑";display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:var(--s-acc);color:var(--s-on);font-size:1.6rem;font-weight:700;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+:focus-visible{outline:2px solid var(--s-acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.wrap{padding-top:22px!important}
+.card,.it,.stats div{border-radius:20px!important;box-shadow:var(--s-shadow)}
+.stats div{border-radius:16px!important}
+.btn{border-radius:99px!important;padding:12px 20px!important;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 30%,transparent)}
+.btn.alt{background:transparent!important;color:var(--s-ink)!important;border:1px solid var(--s-line)!important;box-shadow:none}
+.btn.alt:hover{border-color:var(--s-acc)!important}
+.btn.sm{padding:7px 14px!important}
+.presets button{border-radius:14px!important;padding:12px 4px!important}
+select,.acts input{border-radius:12px!important}
+.th{border-radius:10px!important}
+progress{accent-color:var(--s-acc)}
+#drop{padding:40px 16px!important}
+</style>
+</head>
+<body>
+<header class="sh"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></span><div><h1>PDF Compressor</h1><p>Make PDFs smaller for email and forms.</p></div><ol class="steps"><li>Add PDFs</li><li>Choose quality</li><li>Compress</li></ol><span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Stays on your device</span></header>
+<div class="wrap">
+<aside class="card">
+  <h2>Compression settings</h2>
+  <label class="t">Quick presets</label>
+  <div class="presets" id="presets">
+    <button type="button" data-q="35" data-s="1">Smallest<small>Lower quality</small></button>
+    <button type="button" data-q="60" data-s="1.5" class="on">Balanced<small>Recommended</small></button>
+    <button type="button" data-q="85" data-s="2">High quality<small>Larger size</small></button>
+  </div>
+  <label class="t" for="q">Quality: <span id="qv">60</span>%</label>
+  <input id="q" type="range" min="20" max="95" value="60">
+  <div class="row"><span>Smaller size</span><span>Better quality</span></div>
+  <label class="t" for="s">Resolution</label>
+  <select id="s">
+    <option value="1">Low (72 DPI), smallest</option>
+    <option value="1.5" selected>Medium (108 DPI)</option>
+    <option value="2">High (144 DPI)</option>
+    <option value="3">Very high (216 DPI)</option>
+  </select>
+  <label class="chk"><input type="checkbox" id="gray"><span>Grayscale<small>Smaller size when colour is not needed</small></span></label>
+  <label class="chk"><input type="checkbox" id="keep" checked><span>Keep original if larger<small>If compressing makes the file bigger, the original is returned</small></span></label>
+  <button class="btn full" id="go" disabled>Compress</button>
+  <button class="btn alt full" id="cancel" hidden style="margin-top:10px">Cancel</button>
+  <p class="note">⚠️ Pages are converted to images, so text in the compressed PDF can no longer be selected or searched. Your settings are remembered automatically.</p>
+</aside>
+<main>
+  <div id="drop" tabindex="0" role="button" aria-label="Choose a PDF"><strong>Drop one or more PDFs here</strong><span>or click to choose files</span></div>
+  <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+  <div class="stats" id="stats" hidden>
+    <div><small>Files</small><strong id="sn">0</strong></div>
+    <div><small>Before</small><strong id="sb">–</strong></div>
+    <div><small>After</small><strong id="sa">–</strong></div>
+    <div><small>Saved</small><strong id="ss">–</strong></div>
+  </div>
+  <div class="bar" id="bar" hidden>
+    <strong id="sum"></strong><span class="sp"></span>
+    <button class="btn alt sm" id="dall" hidden>Download all</button>
+    <button class="btn alt sm" id="clr">Clear list</button>
+  </div>
+  <div id="msg" class="note" hidden></div>
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty">No files added yet.</div>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var LS='pdfc.settings.v2', MAX_PX=16e6, MAX_SIDE=4096;
+  var items=[], uid=0, running=false, stopFlag=false, curTask=null, curRender=null, dl=null;
+  if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  async function getDl(){
+    if(dl) return dl;
+    try{ if(window.claude&&claude.use) dl=await claude.use('downloads'); }catch(e){}
+    return dl;
+  }
+  getDl();
+
+  function fmt(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB'}
+  function tick(){return new Promise(function(r){setTimeout(r,0)})}
+  function say(t){var m=$('msg');m.hidden=!t;m.textContent=t||''}
+  function h(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+
+  function saveSet(){try{localStorage.setItem(LS,JSON.stringify({q:$('q').value,s:$('s').value,g:$('gray').checked,k:$('keep').checked}))}catch(e){}}
+  function loadSet(){try{var o=JSON.parse(localStorage.getItem(LS)||'null');if(!o)return;$('q').value=o.q;$('qv').textContent=o.q;$('s').value=o.s;$('gray').checked=!!o.g;$('keep').checked=o.k!==false;clearPreset()}catch(e){}}
+  function clearPreset(){Array.prototype.forEach.call($('presets').children,function(b){b.classList.remove('on')})}
+  $('q').addEventListener('input',function(){$('qv').textContent=this.value;clearPreset();saveSet()});
+  ['s','gray','keep'].forEach(function(i){$(i).addEventListener('change',function(){if(i==='s')clearPreset();saveSet()})});
+  $('presets').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;clearPreset();b.classList.add('on');$('q').value=b.dataset.q;$('qv').textContent=b.dataset.q;$('s').value=b.dataset.s;saveSet()});
+  loadSet();
+
+  var drop=$('drop'),fin=$('file');
+  drop.addEventListener('click',function(){fin.value='';fin.click()});
+  drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fin.value='';fin.click()}});
+  fin.addEventListener('change',function(){addFiles(fin.files)});
+  ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over')})});
+  drop.addEventListener('drop',function(e){addFiles(e.dataTransfer.files)});
+  window.addEventListener('dragover',function(e){e.preventDefault()});
+  window.addEventListener('drop',function(e){e.preventDefault()});
+
+  function addFiles(fl){
+    var bad=0;
+    Array.prototype.forEach.call(fl,function(f){
+      if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name)){bad++;return}
+      items.push({id:++uid,file:f,status:'wait',pct:0,msg:'',out:null,outSize:0,kept:false,thumb:'',pw:'',eta:''});
+    });
+    say(bad?bad+' non-PDF file(s) skipped.':'');
+    render();
+  }
+
+  async function process(it){
+    it.status='run';it.pct=0;it.msg='Reading file...';it.eta='';render();
+    var quality=parseInt($('q').value,10)/100, scale=parseFloat($('s').value), gray=$('gray').checked, keep=$('keep').checked;
+    var pdf=null, t0=Date.now();
+    try{
+      var data=await it.file.arrayBuffer();
+      curTask=pdfjsLib.getDocument({data:data,password:it.pw||undefined});
+      pdf=await curTask.promise;
+      if(!pdf.numPages) throw new Error('This PDF has no pages.');
+      var doc=null;
+      for(var i=1;i<=pdf.numPages;i++){
+        if(stopFlag) throw new Error('__cancel__');
+        it.msg='Page '+i+' of '+pdf.numPages;
+        var el=(Date.now()-t0)/1000;
+        it.eta=i>1?'about '+Math.max(1,Math.round(el/(i-1)*(pdf.numPages-i+1)))+'s left':'';
+        upd(it);await tick();
+        var page=await pdf.getPage(i), base=page.getViewport({scale:1}), sc=scale;
+        var side=Math.max(base.width,base.height);
+        if(side*sc>MAX_SIDE) sc=MAX_SIDE/side;
+        if(base.width*base.height*sc*sc>MAX_PX) sc=Math.sqrt(MAX_PX/(base.width*base.height));
+        var vp=page.getViewport({scale:sc}), c=document.createElement('canvas');
+        c.width=Math.max(1,Math.floor(vp.width));c.height=Math.max(1,Math.floor(vp.height));
+        var ctx=c.getContext('2d');
+        curRender=page.render({canvasContext:ctx,viewport:vp,background:'#ffffff'});
+        await curRender.promise;curRender=null;
+        if(gray){ctx.globalCompositeOperation='saturation';ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);ctx.globalCompositeOperation='source-over'}
+        if(i===1){
+          var t=document.createElement('canvas');t.width=112;t.height=Math.max(1,Math.round(112*c.height/c.width));
+          t.getContext('2d').drawImage(c,0,0,t.width,t.height);it.thumb=t.toDataURL('image/jpeg',.7);
+        }
+        var img=c.toDataURL('image/jpeg',quality), orient=base.width>base.height?'l':'p';
+        if(!doc) doc=new jspdf.jsPDF({unit:'pt',format:[base.width,base.height],orientation:orient,compress:true});
+        else doc.addPage([base.width,base.height],orient);
+        doc.addImage(img,'JPEG',0,0,base.width,base.height,undefined,'FAST');
+        c.width=c.height=0;page.cleanup();
+        it.pct=Math.round(i/pdf.numPages*100);
+      }
+      var buf=doc.output('arraybuffer');
+      if(keep&&buf.byteLength>=it.file.size){it.out=it.file;it.outSize=it.file.size;it.kept=true}
+      else{it.out=new Blob([buf],{type:'application/pdf'});it.outSize=buf.byteLength;it.kept=false}
+      it.status='done';it.msg='';it.eta='';
+    }catch(err){
+      var n=err&&err.name;
+      if(stopFlag||(err&&(err.message==='__cancel__'||n==='RenderingCancelledException'))){it.status='wait';it.msg='Cancelled';it.pct=0}
+      else if(n==='PasswordException'){it.status='pw';it.msg=err.code===2?'Wrong password. Try again.':'This file is password-protected.'}
+      else{console.error(err);it.status='err';it.msg=(err&&err.message)||'Could not process the PDF.'}
+    }finally{
+      curTask=null;curRender=null;
+      if(pdf){try{pdf.destroy()}catch(e){}}
+    }
+    render();
+  }
+
+  async function runAll(){
+    if(running) return;
+    if(!window.pdfjsLib||!window.jspdf){say('Libraries failed to load. Refresh the page and try again.');return}
+    running=true;stopFlag=false;say('');render();
+    for(var k=0;k<items.length;k++){
+      var it=items[k];
+      if(it.status==='wait'||it.status==='err'){if(stopFlag)break;await process(it)}
+    }
+    running=false;render();
+  }
+  $('go').addEventListener('click',runAll);
+  $('cancel').addEventListener('click',function(){
+    stopFlag=true;say('Cancelling...');
+    try{if(curRender)curRender.cancel()}catch(e){}
+    try{if(curTask)curTask.destroy()}catch(e){}
+  });
+  $('clr').addEventListener('click',function(){if(running)return;items=[];say('');render()});
+
+  // Download
+  async function saveItem(it){
+    var name=it.file.name.replace(/\.pdf$/i,'')+(it.kept?'':'-compressed')+'.pdf';
+    var d=await getDl();
+    if(!d){
+      var url=URL.createObjectURL(it.out),a=document.createElement('a');
+      a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url)},60000);return name;
+    }
+    await d.save({filename:name,data:new Uint8Array(await it.out.arrayBuffer())});
+    return name;
+  }
+  async function trySave(it){
+    try{say(await saveItem(it).then(function(n){return 'Saved: '+n}))}
+    catch(e){say(e&&e.code==='declined'?'You declined the save. Press the button again to be asked once more.':'Could not download ('+((e&&(e.code||e.message))||'unknown error')+').')}
+  }
+  $('dall').addEventListener('click',async function(){
+    var done=items.filter(function(x){return x.status==='done'}),ok=0;
+    for(var k=0;k<done.length;k++){try{await saveItem(done[k]);ok++}catch(e){if(e&&e.code==='declined')break}}
+    say(ok+'/'+done.length+' files saved.');
+  });
+
+  // UI
+  function upd(it){
+    var e=document.querySelector('[data-id="'+it.id+'"]');if(!e)return;
+    var m=e.querySelector('.m'),p=e.querySelector('progress');
+    if(m)m.textContent=it.msg+(it.eta?' · '+it.eta:'');if(p)p.value=it.pct;
+  }
+  function render(){
+    var L=$('list');L.textContent='';
+    var done=items.filter(function(x){return x.status==='done'});
+    var pend=items.filter(function(x){return x.status==='wait'||x.status==='err'}).length;
+    items.forEach(function(it){
+      var r=h('div','it');r.dataset.id=it.id;
+      var th=h('div','th');
+      if(it.thumb){var im=document.createElement('img');im.src=it.thumb;im.alt='';th.appendChild(im)}else th.textContent='PDF';
+      var mid=h('div');mid.appendChild(h('div','nm',it.file.name));
+      var meta=h('div','meta');
+      if(it.status==='wait'){meta.textContent=fmt(it.file.size)+' · '+(it.msg||'Waiting')}
+      else if(it.status==='run'){meta.className='meta m';meta.textContent=it.msg+(it.eta?' · '+it.eta:'')}
+      else if(it.status==='done'){
+        var sv=Math.round((1-it.outSize/it.file.size)*100);
+        meta.textContent=fmt(it.file.size)+' → '+fmt(it.outSize)+' · ';
+        var s=h('b',it.kept?'warn':'ok',it.kept?'Not smaller, original kept':sv+'% saved');meta.appendChild(s);
+      }else{meta.className='meta bad';meta.textContent=it.msg}
+      mid.appendChild(meta);
+      if(it.status==='run'){var pr=document.createElement('progress');pr.max=100;pr.value=it.pct;mid.appendChild(pr)}
+      var a=h('div','acts');
+      if(it.status==='pw'){
+        var inp=document.createElement('input');inp.type='password';inp.placeholder='Password';
+        var ob=h('button','btn sm','Unlock');
+        var go=function(){if(!inp.value)return;it.pw=inp.value;it.status='wait';it.msg='';render();runAll()};
+        ob.onclick=go;inp.onkeydown=function(e){if(e.key==='Enter')go()};a.append(inp,ob);
+      }
+      if(it.status==='done'){var d=h('button','btn sm','Download');d.onclick=function(){trySave(it)};a.appendChild(d)}
+      if(it.status==='err'){var rb=h('button','btn alt sm','Retry');rb.onclick=function(){it.status='wait';render();runAll()};a.appendChild(rb)}
+      if(!(running&&it.status==='run')){var x=h('button','x','✕');x.title='Remove';x.setAttribute('aria-label','Remove');x.onclick=function(){items=items.filter(function(y){return y!==it});render()};a.appendChild(x)}
+      r.append(th,mid,a);L.appendChild(r);
+    });
+    var tb=0,ta=0;done.forEach(function(x){tb+=x.file.size;ta+=x.outSize});
+    $('stats').hidden=!done.length;$('bar').hidden=!items.length;$('empty').hidden=!!items.length;
+    $('sn').textContent=done.length+' / '+items.length;
+    $('sb').textContent=done.length?fmt(tb):'–';$('sa').textContent=done.length?fmt(ta):'–';
+    var sp=tb?Math.round((1-ta/tb)*100):0,ss=$('ss');
+    ss.textContent=done.length?(sp>0?sp+'%':'0%'):'–';ss.className=sp>0?'ok':'';
+    $('sum').textContent=items.length+' file(s)'+(pend?' · '+pend+' remaining':'');
+    $('dall').hidden=done.length<2;
+    $('go').disabled=running||!pend;$('go').textContent=pend>1?'Compress '+pend+' files':'Compress';
+    $('cancel').hidden=!running;$('clr').disabled=running;
+  }
+  render();
+})();
+</script>
+<script>addEventListener("message",function(e){var t=e.data&&e.data.theme;if(t==="dark"||t==="light")document.documentElement.dataset.theme=t})</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merge PDF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&amp;family=Hind+Siliguri:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1ec;--surface:#fff;--ink:#1d2433;--muted:#6a7081;--line:#d9d6cd;--accent:#1f4fd8;--accent-ink:#fff;--danger:#b3261e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14171f;--surface:#1c212c;--ink:#eceef4;--muted:#9097a8;--line:#2e3545;--accent:#6c8cff;--accent-ink:#0d1220;--danger:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:40px 20px 60px}
+h1{font-size:2rem;margin:0 0 4px;letter-spacing:-.02em}
+p.sub{margin:0 0 24px;color:var(--muted)}
+#drop{border:2px dashed var(--line);border-radius:14px;background:var(--surface);padding:36px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+#drop.over,#drop:hover,#drop:focus-visible{border-color:var(--accent);outline:none}
+#drop strong{display:block;font-size:1.1rem}
+#drop span{color:var(--muted);font-size:.92rem}
+ul{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .m{color:var(--muted);font-size:.82rem;white-space:nowrap}
+li button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:1rem}
+li button:hover:not(:disabled){border-color:var(--accent)}
+li button:disabled{opacity:.35;cursor:default}
+li button.x:hover{border-color:var(--danger);color:var(--danger)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;gap:10px;margin-top:20px;align-items:center;flex-wrap:wrap}
+#merge{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+#merge:disabled{opacity:.45;cursor:default}
+#clear{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;text-decoration:underline}
+#status{margin-top:14px;min-height:1.5em;color:var(--muted)}
+#status.err{color:var(--danger)}
+:root{--s-bg:#f3f6fb;--s-surf:#fff;--s-ink:#141c2b;--s-muted:#5d6a7e;--s-line:#dce3ee;--s-soft:color-mix(in srgb,#e0414d 13%,#fff);--s-acc:#e0414d;--s-on:#fff;--s-ok:#3f8f0a;--s-bad:#d12f3c;--s-warn:#b45309;--s-view:#e6ecf5;--s-shadow:0 1px 2px #0f1b330d,0 10px 30px #0f1b3312;--font:"Plus Jakarta Sans","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;--display:"Bricolage Grotesque","Hind Siliguri",system-ui,sans-serif;--bg:var(--s-bg);--surface:var(--s-surf);--ink:var(--s-ink);--muted:var(--s-muted);--line:var(--s-line);--accent:var(--s-acc);--accent-ink:var(--s-on);--danger:var(--s-bad)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s-bg:#0d1118;--s-surf:#161b23;--s-ink:#eaeef4;--s-muted:#9aa5b5;--s-line:#2a323d;--s-soft:color-mix(in srgb,#ff6b76 16%,#161b23);--s-acc:#ff6b76;--s-ok:#7fdc4a;--s-bad:#ff7b86;--s-warn:#fbbf24;--s-view:#0a0e14;--s-shadow:0 1px 2px #0006,0 10px 30px #0006;color-scheme:dark}}
+:root[data-theme="dark"]{--s-bg:#0d1118;--s-surf:#161b23;--s-ink:#eaeef4;--s-muted:#9aa5b5;--s-line:#2a323d;--s-soft:color-mix(in srgb,#ff6b76 16%,#161b23);--s-acc:#ff6b76;--s-ok:#7fdc4a;--s-bad:#ff7b86;--s-warn:#fbbf24;--s-view:#0a0e14;--s-shadow:0 1px 2px #0006,0 10px 30px #0006;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+body{font-family:var(--font)!important;-webkit-font-smoothing:antialiased}
+.sh{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:12px 24px;padding-top:calc(12px + env(safe-area-inset-top,0px));background:var(--s-surf);border-bottom:1px solid var(--s-line);color:var(--s-ink)}
+.sh .ic{width:46px;height:46px;border-radius:15px;background:var(--s-acc);color:var(--s-on);display:grid;place-items:center;flex:none;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+.sh .ic .i{width:24px;height:24px}
+.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;width:1.15em;height:1.15em}
+.sh h1{font:800 1.3rem/1.1 var(--display);letter-spacing:-.02em;margin:0;color:var(--s-ink)}
+.sh p{margin:3px 0 0;color:var(--s-muted);font-size:.85rem}
+.sh .badge{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--s-ok);background:color-mix(in srgb,var(--s-ok) 12%,var(--s-surf));border-radius:99px;padding:6px 13px;white-space:nowrap}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--s-muted);font-size:.85rem;font-weight:600;counter-reset:s}
+.steps li{display:flex;align-items:center;gap:7px;counter-increment:s}
+.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--s-acc);color:var(--s-on);display:grid;place-items:center;font-size:.75rem;font-weight:700}
+@media (max-width:1000px){.steps{order:9;flex-basis:100%}}
+@media (max-width:520px){.sh{padding:10px 14px}.sh .badge{display:none}}
+#drop{position:relative;border:2px dashed color-mix(in srgb,var(--s-acc) 55%,var(--s-line))!important;border-radius:22px!important;background:linear-gradient(165deg,var(--s-soft),var(--s-surf) 70%)!important}
+#drop:hover,#drop.over,#drop:focus-visible{border-color:var(--s-acc)!important;transform:translateY(-1px)}
+#drop::before{content:"↑";display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:var(--s-acc);color:var(--s-on);font-size:1.6rem;font-weight:700;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+:focus-visible{outline:2px solid var(--s-acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+main{max-width:720px!important}
+li{border-radius:16px!important;padding:12px 14px!important;box-shadow:var(--s-shadow)}
+li button{width:40px!important;height:40px!important;border-radius:50%!important}
+#merge{border-radius:99px!important;padding:14px 28px!important;font-size:1rem;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+#merge:disabled{box-shadow:none}
+#clear{padding:10px}
+.note{margin:12px 0 0;color:var(--s-muted);font-size:.9rem}
+@media (max-width:520px){#merge{width:100%}}
+</style>
+</head>
+<body>
+<header class="sh"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.17 2.83L4 22"/><path d="m20 22-5-5"/></svg></span><div><h1>Merge PDF</h1><p>Combine several PDFs into one file.</p></div><ol class="steps"><li>Add PDFs</li><li>Set the order</li><li>Merge &amp; download</li></ol><span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Stays on your device</span></header>
+<main>
+
+  <div id="drop" tabindex="0" role="button" aria-label="Choose PDF files">
+    <strong>Drop PDFs here or click to choose</strong>
+    <span>You can add files in several rounds</span>
+  </div>
+  <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+
+  <ul id="list"></ul>
+
+  <div class="bar">
+    <button id="merge" disabled>Merge PDFs</button>
+    <button id="clear" hidden>Clear all</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div class="note" id="need" hidden>Add at least one more PDF to merge.</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+const files = [];
+const $ = id => document.getElementById(id);
+const drop = $('drop'), input = $('file'), list = $('list'),
+      mergeBtn = $('merge'), clearBtn = $('clear'), status = $('status');
+
+function setStatus(msg, err){ status.textContent = msg; status.className = err ? 'err' : ''; }
+function size(b){ return b > 1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(b/1024))+' KB'; }
+
+function add(fileList){
+  let skipped = 0;
+  for (const f of fileList){
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) files.push(f); else skipped++;
+  }
+  setStatus(skipped ? skipped + ' file(s) skipped: only PDF files are accepted.' : '', !!skipped);
+  render();
+}
+
+function render(){
+  list.innerHTML = '';
+  files.forEach((f, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="n"></span><span class="m"></span>' +
+      '<button title="Move up" aria-label="Move up">↑</button>' +
+      '<button title="Move down" aria-label="Move down">↓</button>' +
+      '<button class="x" title="Remove" aria-label="Remove">✕</button>';
+    li.querySelector('.n').textContent = f.name;
+    li.querySelector('.m').textContent = size(f.size);
+    const [up, down, rm] = li.querySelectorAll('button');
+    up.disabled = i === 0; down.disabled = i === files.length - 1;
+    up.onclick = () => { [files[i-1], files[i]] = [files[i], files[i-1]]; render(); };
+    down.onclick = () => { [files[i+1], files[i]] = [files[i], files[i+1]]; render(); };
+    rm.onclick = () => { files.splice(i, 1); render(); };
+    list.appendChild(li);
+  });
+  mergeBtn.disabled = files.length < 2;
+  clearBtn.hidden = files.length === 0;
+  $('need').hidden = files.length !== 1;
+}
+
+drop.onclick = () => input.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); input.click(); } };
+input.onchange = () => { add(input.files); input.value = ''; };
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => add(e.dataTransfer.files));
+clearBtn.onclick = () => { files.length = 0; setStatus(''); render(); };
+
+mergeBtn.onclick = async () => {
+  mergeBtn.disabled = true;
+  try {
+    const out = await PDFLib.PDFDocument.create();
+    for (let i = 0; i < files.length; i++){
+      setStatus('Merging ' + (i+1) + ' of ' + files.length + ': ' + files[i].name);
+      let src;
+      try {
+        src = await PDFLib.PDFDocument.load(await files[i].arrayBuffer());
+      } catch (e) {
+        throw new Error('Could not read "' + files[i].name + '". It may be encrypted or damaged. Remove it and try again.');
+      }
+      const pages = await out.copyPages(src, src.getPageIndices());
+      pages.forEach(p => out.addPage(p));
+    }
+    const bytes = await out.save();
+    const url = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'merged.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setStatus('Done. merged.pdf has ' + out.getPageCount() + ' pages.');
+  } catch (e) {
+    setStatus(e.message || 'Merge failed.', true);
+  } finally {
+    mergeBtn.disabled = files.length < 2;
+  }
+};
+</script>
+<script>addEventListener("message",function(e){var t=e.data&&e.data.theme;if(t==="dark"||t==="light")document.documentElement.dataset.theme=t})</script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF Merge Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&amp;family=Hind+Siliguri:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f4;--surface:#fff;--side:#fff;--ink:#1a2132;--muted:#677088;--line:#dde1ea;--accent:#2557e6;--accent-ink:#fff;--danger:#c4332b;--soft:#e8eefd;box-sizing:border-box;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10131b;--surface:#1a1f2b;--side:#161a24;--ink:#eceff6;--muted:#939bb0;--line:#2b3244;--accent:#6f8fff;--accent-ink:#0b1022;--danger:#ff8f86;--soft:#222b45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10131b;--surface:#1a1f2b;--side:#161a24;--ink:#eceff6;--muted:#939bb0;--line:#2b3244;--accent:#6f8fff;--accent-ink:#0b1022;--danger:#ff8f86;--soft:#222b45;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans Bengali","Segoe UI",system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:340px 1fr;height:100%}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:22px 22px 14px}
+.brand h1{font-size:1.35rem;margin:0}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+#drop{margin:0 18px;border:2px dashed var(--line);border-radius:12px;padding:20px 12px;text-align:center;cursor:pointer;background:var(--bg);transition:.15s}
+#drop.over,#drop:hover,#drop:focus-visible{border-color:var(--accent);background:var(--soft);outline:none}
+#drop b{display:block}#drop span{color:var(--muted);font-size:.82rem}
+.sec{padding:16px 22px 6px;font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.04em;display:flex;justify-content:space-between}
+#files{list-style:none;margin:0;padding:0 18px;overflow:auto;flex:1;display:grid;gap:6px;align-content:start}
+#files li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--surface);border-left:5px solid var(--c)}
+#files .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88rem}
+#files .m{color:var(--muted);font-size:.75rem;white-space:nowrap}
+.foot{padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:grid;gap:10px}
+.foot label{font-size:.8rem;color:var(--muted)}
+input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+button{font:inherit;color:var(--ink)}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;font-size:1rem}
+.primary:disabled{opacity:.4;cursor:default}
+.sm{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 11px;cursor:pointer;font-size:.85rem}
+.sm:hover:not(:disabled){border-color:var(--accent)}.sm:disabled{opacity:.35;cursor:default}
+.sm.d:hover:not(:disabled){border-color:var(--danger);color:var(--danger)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tools .sp{flex:1}.tools .cnt{color:var(--muted);font-size:.88rem}
+#stage{flex:1;overflow:auto;padding:24px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:18px}
+.card{position:relative;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px;cursor:grab;user-select:none;transition:border-color .12s}
+.card:hover{border-color:var(--muted)}
+.card.sel{border-color:var(--accent);background:var(--soft)}
+.card.drag{opacity:.35}
+.card.before::before,.card.after::after{content:"";position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:var(--accent)}
+.card.before::before{left:-12px}.card.after::after{right:-12px}
+.th{height:190px;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(var(--bg) 0 25%,transparent 0 50%) 0 0/16px 16px;border-radius:6px;overflow:hidden;border-bottom:3px solid var(--c)}
+.th img{max-width:100%;max-height:100%;box-shadow:0 1px 5px #0003;transition:transform .2s;background:#fff;pointer-events:none}
+.th i{color:var(--muted);font-style:normal;font-size:.8rem}
+.pos{position:absolute;top:4px;left:4px;background:var(--ink);color:var(--bg);font-weight:700;font-size:.78rem;border-radius:20px;padding:0 9px;min-width:26px;text-align:center}
+.chk{position:absolute;top:6px;right:8px;width:18px;height:18px;accent-color:var(--accent)}
+.cap{font-size:.74rem;color:var(--muted);margin:6px 2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act{display:flex;gap:4px;justify-content:space-between}
+.act button{flex:1;border:1px solid var(--line);background:none;border-radius:6px;padding:3px 0;cursor:pointer;font-size:.9rem}
+.act button:hover:not(:disabled){border-color:var(--accent);background:var(--soft)}
+.act button.x:hover{border-color:var(--danger);color:var(--danger)}
+.act button:disabled{opacity:.3;cursor:default}
+.empty{height:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;gap:6px}
+.empty b{font-size:1.25rem;color:var(--ink)}
+#status{padding:9px 24px;border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.88rem;min-height:40px}
+#status.err{color:var(--danger)}
+#bar{height:4px;background:var(--line)}#bar div{height:100%;width:0;background:var(--accent);transition:width .15s}
+.hint{color:var(--muted);font-size:.78rem;padding:0 22px 8px}
+@media (max-width:820px){body{overflow:auto}.app{grid-template-columns:1fr;height:auto}}
+:root{--s-bg:#f3f6fb;--s-surf:#fff;--s-ink:#141c2b;--s-muted:#5d6a7e;--s-line:#dce3ee;--s-soft:color-mix(in srgb,#f2c41d 13%,#fff);--s-acc:#f2c41d;--s-on:#3a2f00;--s-ok:#3f8f0a;--s-bad:#d12f3c;--s-warn:#b45309;--s-view:#e6ecf5;--s-shadow:0 1px 2px #0f1b330d,0 10px 30px #0f1b3312;--font:"Plus Jakarta Sans","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;--display:"Bricolage Grotesque","Hind Siliguri",system-ui,sans-serif;--bg:var(--s-bg);--surface:var(--s-surf);--side:var(--s-surf);--ink:var(--s-ink);--muted:var(--s-muted);--line:var(--s-line);--accent:var(--s-acc);--accent-ink:var(--s-on);--danger:var(--s-bad);--soft:var(--s-soft)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s-bg:#0d1118;--s-surf:#161b23;--s-ink:#eaeef4;--s-muted:#9aa5b5;--s-line:#2a323d;--s-soft:color-mix(in srgb,#f2c41d 16%,#161b23);--s-acc:#f2c41d;--s-ok:#7fdc4a;--s-bad:#ff7b86;--s-warn:#fbbf24;--s-view:#0a0e14;--s-shadow:0 1px 2px #0006,0 10px 30px #0006;color-scheme:dark}}
+:root[data-theme="dark"]{--s-bg:#0d1118;--s-surf:#161b23;--s-ink:#eaeef4;--s-muted:#9aa5b5;--s-line:#2a323d;--s-soft:color-mix(in srgb,#f2c41d 16%,#161b23);--s-acc:#f2c41d;--s-ok:#7fdc4a;--s-bad:#ff7b86;--s-warn:#fbbf24;--s-view:#0a0e14;--s-shadow:0 1px 2px #0006,0 10px 30px #0006;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+body{font-family:var(--font)!important;-webkit-font-smoothing:antialiased}
+.sh{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:12px 24px;padding-top:calc(12px + env(safe-area-inset-top,0px));background:var(--s-surf);border-bottom:1px solid var(--s-line);color:var(--s-ink)}
+.sh .ic{width:46px;height:46px;border-radius:15px;background:var(--s-acc);color:var(--s-on);display:grid;place-items:center;flex:none;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+.sh .ic .i{width:24px;height:24px}
+.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;width:1.15em;height:1.15em}
+.sh h1{font:800 1.3rem/1.1 var(--display);letter-spacing:-.02em;margin:0;color:var(--s-ink)}
+.sh p{margin:3px 0 0;color:var(--s-muted);font-size:.85rem}
+.sh .badge{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--s-ok);background:color-mix(in srgb,var(--s-ok) 12%,var(--s-surf));border-radius:99px;padding:6px 13px;white-space:nowrap}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--s-muted);font-size:.85rem;font-weight:600;counter-reset:s}
+.steps li{display:flex;align-items:center;gap:7px;counter-increment:s}
+.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--s-acc);color:var(--s-on);display:grid;place-items:center;font-size:.75rem;font-weight:700}
+@media (max-width:1000px){.steps{order:9;flex-basis:100%}}
+@media (max-width:520px){.sh{padding:10px 14px}.sh .badge{display:none}}
+#drop{position:relative;border:2px dashed color-mix(in srgb,var(--s-acc) 55%,var(--s-line))!important;border-radius:22px!important;background:linear-gradient(165deg,var(--s-soft),var(--s-surf) 70%)!important}
+#drop:hover,#drop.over,#drop:focus-visible{border-color:var(--s-acc)!important;transform:translateY(-1px)}
+#drop::before{content:"↑";display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:var(--s-acc);color:var(--s-on);font-size:1.6rem;font-weight:700;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+:focus-visible{outline:2px solid var(--s-acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body{display:flex!important;flex-direction:column}
+.app{flex:1;height:auto!important;min-height:0;grid-template-rows:minmax(0,1fr)}
+.sec{letter-spacing:.06em}
+.primary{border-radius:99px!important;padding:14px!important;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+.sm{border-radius:99px!important;padding:8px 14px!important}
+.card{border-radius:16px!important}
+.tools{padding:12px 20px!important}
+input[type=text]{border-radius:12px!important;padding:11px 13px!important}
+#drop{padding:22px 12px!important}
+@media (max-width:820px){body{display:block!important;height:auto}.app{height:auto!important}aside{border-right:0;border-bottom:1px solid var(--s-line)}#files{max-height:240px}}
+</style>
+</head>
+<body>
+<header class="sh"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></span><div><h1>PDF Merge Studio</h1><p>Pick, rotate and reorder single pages.</p></div><ol class="steps"><li>Add PDFs</li><li>Arrange pages</li><li>Merge &amp; download</li></ol><span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Stays on your device</span></header>
+<div class="app">
+<aside>
+    <div id="drop" tabindex="0" role="button" aria-label="Choose PDF files"><b>Drop PDFs here or click to choose</b><span>You can add files in several rounds</span></div>
+  <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
+  <div class="sec"><span>FILES</span><span id="fc">০</span></div>
+  <ul id="files"></ul>
+  <div class="hint">File color = line under each page</div>
+  <div class="foot">
+    <div><label for="name">Output file name</label><input id="name" type="text" value="merged"></div>
+    <button id="merge" class="primary" disabled>Merge &amp; download</button>
+  </div>
+</aside>
+<main>
+  <div class="tools">
+    <button class="sm" id="undo" disabled title="Ctrl+Z">↶ Undo</button>
+    <button class="sm" id="all">Select all</button>
+    <button class="sm" id="first" disabled>⇤ Move to start</button>
+    <button class="sm" id="last" disabled>Move to end ⇥</button>
+    <button class="sm" id="rot" disabled>⟳ Rotate</button>
+    <button class="sm d" id="del" disabled title="Delete">🗑 Delete</button>
+    <button class="sm" id="rev">⇅ Reverse</button>
+    <button class="sm" id="byfile">Group by file</button>
+    <span class="sp"></span><span class="cnt" id="cnt"></span>
+  </div>
+  <div id="bar"><div></div></div>
+  <div id="stage"><div id="grid"></div></div>
+  <div id="status" role="status">Drag pages to set the order: first page on the left, last on the right.</div>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const $=id=>document.getElementById(id);
+const bn=n=>String(n);
+let files=[],pages=[],hist=[],uid=0,dragIds=null;
+const thumbs=new Map();
+const fmt=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function st(m,e){$('status').textContent=m;$('status').className=e?'err':''}
+function snap(){hist.push(pages.map(p=>({...p})));if(hist.length>60)hist.shift()}
+function setPages(np){snap();pages=np;render()}
+const selected=()=>pages.filter(p=>p.sel);
+
+async function addFiles(list){
+  let skip=0,bad=[];
+  for(const f of list){
+    if(!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))){skip++;continue}
+    try{
+      st('Reading: '+f.name);
+      const buf=await f.arrayBuffer();
+      const pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;
+      const id=++uid,color='hsl('+((files.length*53)%360)+' 65% 50%)';
+      files.push({id,name:f.name,size:f.size,buf,pdf,color,n:pdf.numPages});
+      const add=[];for(let i=0;i<pdf.numPages;i++)add.push({id:++uid,f:id,i,rot:0,sel:false});
+      setPages(pages.concat(add));
+    }catch(e){bad.push(f.name+(e&&e.name==='PasswordException'?' (password protected)':' (damaged or unreadable)'))}
+  }
+  const msg=[];if(skip)msg.push(skip+' file(s) skipped: only PDFs are accepted.');if(bad.length)msg.push('Could not read: '+bad.join(', '));
+  st(msg.length?msg.join(' '):'Files added. Now drag pages into the order you want.',!!msg.length);
+}
+
+function render(){
+  const g=$('grid');g.innerHTML='';
+  const fl=$('files');fl.innerHTML='';
+  files.forEach(f=>{
+    const li=document.createElement('li');li.style.setProperty('--c',f.color);
+    li.innerHTML='<span class="n"></span><span class="m"></span><button class="sm d" aria-label="Remove file">✕</button>';
+    li.querySelector('.n').textContent=f.name;li.querySelector('.n').title=f.name;
+    li.querySelector('.m').textContent=f.n+(f.n===1?' page · ':' pages · ')+fmt(f.size);
+    li.querySelector('button').onclick=()=>{setPages(pages.filter(p=>p.f!==f.id));files=files.filter(x=>x!==f);thumbs.forEach((v,k)=>{if(k.startsWith(f.id+':'))thumbs.delete(k)});render()};
+    fl.appendChild(li);
+  });
+  $('fc').textContent=bn(files.length);
+  if(!pages.length){g.innerHTML='<div class="empty"><b>No pages yet</b>Add PDFs from the left panel, then drag pages into order.</div>';g.style.display='block'}
+  else g.style.display='grid';
+  pages.forEach((p,idx)=>{
+    const f=files.find(x=>x.id===p.f);if(!f)return;
+    const c=document.createElement('div');c.className='card'+(p.sel?' sel':'');c.draggable=true;c.dataset.id=p.id;c.style.setProperty('--c',f.color);
+    c.innerHTML='<span class="pos"></span><input type="checkbox" class="chk" aria-label="Select"><div class="th"><i>Loading…</i></div><div class="cap"></div><div class="act"><button data-a="s" title="Move to start">⇤</button><button data-a="l" title="Move one step earlier">←</button><button data-a="r" title="Move one step later">→</button><button data-a="e" title="Move to end">⇥</button><button data-a="o" title="Rotate">⟳</button><button data-a="x" class="x" title="Delete">✕</button></div>';
+    c.querySelector('.pos').textContent=bn(idx+1);
+    c.querySelector('.cap').textContent=f.name+' · p. '+(p.i+1);
+    const chk=c.querySelector('.chk');chk.checked=p.sel;
+    chk.onclick=e=>{e.stopPropagation();p.sel=chk.checked;c.classList.toggle('sel',p.sel);upd()};
+    c.onclick=e=>{if(e.target.closest('button'))return;p.sel=!p.sel;chk.checked=p.sel;c.classList.toggle('sel',p.sel);upd()};
+    const b=c.querySelectorAll('.act button');
+    b[1].disabled=b[0].disabled=idx===0;b[2].disabled=b[3].disabled=idx===pages.length-1;
+    b.forEach(x=>x.onclick=e=>{e.stopPropagation();act(x.dataset.a,p.id)});
+    c.ondragstart=e=>{dragIds=p.sel?selected().map(x=>x.id):[p.id];e.dataTransfer.setData('text/plain','p');e.dataTransfer.effectAllowed='move';setTimeout(()=>dragIds.forEach(i=>document.querySelector('[data-id="'+i+'"]')?.classList.add('drag')))};
+    c.ondragend=()=>{dragIds=null;clearMarks();document.querySelectorAll('.drag').forEach(x=>x.classList.remove('drag'))};
+    c.ondragover=e=>{if(!dragIds)return;e.preventDefault();e.stopPropagation();clearMarks();const r=c.getBoundingClientRect();c.classList.add(e.clientX<r.left+r.width/2?'before':'after')};
+    c.ondrop=e=>{if(!dragIds)return;e.preventDefault();e.stopPropagation();const after=c.classList.contains('after');clearMarks();movePages(dragIds,p.id,after)};
+    g.appendChild(c);showThumb(c,f,p);
+  });
+  upd();
+}
+function clearMarks(){document.querySelectorAll('.before,.after').forEach(x=>x.classList.remove('before','after'))}
+function upd(){
+  const n=selected().length;
+  ['first','last','rot','del'].forEach(i=>$(i).disabled=!n);
+  $('undo').disabled=!hist.length;
+  $('merge').disabled=!pages.length;
+  $('all').textContent=n&&n===pages.length?'Deselect all':'Select all';
+  $('cnt').textContent=pages.length?pages.length+(pages.length===1?' page':' pages')+(n?' · '+n+' selected':''):'';
+}
+function movePages(ids,targetId,after){
+  if(ids.includes(targetId))return;
+  const mv=pages.filter(p=>ids.includes(p.id)),rest=pages.filter(p=>!ids.includes(p.id));
+  let at=rest.findIndex(p=>p.id===targetId)+(after?1:0);
+  rest.splice(at,0,...mv);setPages(rest);
+}
+function act(a,id){
+  const i=pages.findIndex(p=>p.id===id),np=pages.map(p=>({...p})),[p]=np.splice(i,1);
+  if(a==='x'){setPages(np);return}
+  if(a==='o'){p.rot=(p.rot+90)%360;np.splice(i,0,p)}
+  else{const t=a==='s'?0:a==='e'?np.length:a==='l'?i-1:i+1;np.splice(t,0,p)}
+  setPages(np);
+}
+$('first').onclick=()=>{const s=selected(),r=pages.filter(p=>!p.sel);setPages([...s,...r])};
+$('last').onclick=()=>{const s=selected(),r=pages.filter(p=>!p.sel);setPages([...r,...s])};
+$('rot').onclick=()=>setPages(pages.map(p=>p.sel?{...p,rot:(p.rot+90)%360}:p));
+$('del').onclick=()=>setPages(pages.filter(p=>!p.sel));
+$('rev').onclick=()=>setPages([...pages].reverse());
+$('byfile').onclick=()=>{const o=new Map(files.map((f,i)=>[f.id,i]));setPages([...pages].sort((a,b)=>o.get(a.f)-o.get(b.f)||a.i-b.i))};
+$('all').onclick=()=>{const v=!(pages.length&&pages.every(p=>p.sel));pages.forEach(p=>p.sel=v);render()};
+$('undo').onclick=undo;
+function undo(){if(!hist.length)return;pages=hist.pop();render()}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}
+  if((e.ctrlKey||e.metaKey)&&e.key==='a'){e.preventDefault();$('all').click()}
+  if(e.key==='Delete'&&selected().length)$('del').click();
+});
+
+// Lazy thumbnails, one at a time so the page stays responsive
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);en.target._go()}}),{root:$('stage'),rootMargin:'400px'});
+let q=Promise.resolve();
+function showThumb(card,f,p){
+  const th=card.querySelector('.th'),key=f.id+':'+p.i;
+  const put=url=>{th.innerHTML='';const im=new Image();im.src=url;im.alt='';im.style.transform='rotate('+p.rot+'deg)';if(p.rot%180)im.style.maxWidth='170px',im.style.maxHeight='170px';th.appendChild(im)};
+  if(thumbs.has(key)){put(thumbs.get(key));return}
+  card._go=()=>{q=q.then(async()=>{
+    try{
+      if(!card.isConnected)return;
+      const pg=await f.pdf.getPage(p.i+1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:260/v0.width});
+      const cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
+      await pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise;
+      const url=cv.toDataURL('image/jpeg',.72);thumbs.set(key,url);put(url);
+    }catch(e){th.innerHTML='<i>No preview</i>'}
+  })};
+  io.observe(card);
+}
+
+// Drag files in anywhere; drop onto empty grid area appends at end
+const drop=$('drop'),inp=$('file');
+drop.onclick=()=>inp.click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}};
+inp.onchange=()=>{addFiles([...inp.files]);inp.value=''};
+window.addEventListener('dragover',e=>{if(!dragIds){e.preventDefault();drop.classList.add('over')}});
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+window.addEventListener('drop',e=>{
+  drop.classList.remove('over');e.preventDefault();
+  if(dragIds){const last=pages[pages.length-1];if(last)movePages(dragIds,last.id,true);return}
+  addFiles([...e.dataTransfer.files]);
+});
+
+$('merge').onclick=async()=>{
+  const btn=$('merge');btn.disabled=true;const bar=$('bar').firstElementChild;
+  try{
+    const out=await PDFLib.PDFDocument.create(),srcs=new Map();
+    for(let k=0;k<pages.length;k++){
+      const p=pages[k],f=files.find(x=>x.id===p.f);
+      if(!srcs.has(f.id))srcs.set(f.id,await PDFLib.PDFDocument.load(f.buf,{ignoreEncryption:true}));
+      const [cp]=await out.copyPages(srcs.get(f.id),[p.i]);
+      if(p.rot)cp.setRotation(PDFLib.degrees((cp.getRotation().angle+p.rot)%360));
+      out.addPage(cp);
+      bar.style.width=((k+1)/pages.length*100)+'%';
+      if(k%5===0){st('Building: page '+(k+1)+' of '+pages.length);await new Promise(r=>setTimeout(r))}
+    }
+    const bytes=await out.save();
+    const nm=($('name').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'merged').replace(/\.pdf$/i,'')+'.pdf';
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const a=document.createElement('a');a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    st('Done! '+nm+' has '+out.getPageCount()+' pages ('+fmt(bytes.length)+').');
+  }catch(e){st('Merge failed: '+(e.message||'unknown error'),true)}
+  finally{btn.disabled=!pages.length;setTimeout(()=>bar.style.width='0',800)}
+};
+render();
+</script>
+<script>addEventListener("message",function(e){var t=e.data&&e.data.theme;if(t==="dark"||t==="light")document.documentElement.dataset.theme=t})</script>
+</body>
+</html>

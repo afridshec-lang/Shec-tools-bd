@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF Signer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&amp;family=Hind+Siliguri:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E✍️%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Great+Vibes&family=Dancing+Script:wght@600&family=Caveat:wght@600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+:root{--bg:#f2f4f8;--pn:#fff;--fg:#0f1b33;--mut:#5f6c82;--bd:#dfe4ec;--ac:#2540d9;--acf:#fff;--ok:#0f9d6b;--bad:#d1344a;--vw:#e4e8ef;--hd:#0f1b33;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f1a;--pn:#121a2a;--fg:#e7ecf5;--mut:#92a0b8;--bd:#222f45;--ac:#7c95ff;--acf:#0a1124;--ok:#3ddc9f;--bad:#ff7088;--vw:#0d1422;--hd:#070b14;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a0f1a;--pn:#121a2a;--fg:#e7ecf5;--mut:#92a0b8;--bd:#222f45;--ac:#7c95ff;--acf:#0a1124;--ok:#3ddc9f;--bad:#ff7088;--vw:#0d1422;--hd:#070b14;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100%;min-width:1100px;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,.btn{font:inherit;font-weight:500;cursor:pointer;border:1px solid var(--bd);background:var(--pn);color:var(--fg);padding:7px 13px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;transition:border-color .15s,background .15s}
+button:hover,.btn:hover{border-color:var(--ac)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,#sigbox:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.pri{background:var(--ac);color:var(--acf);border-color:var(--ac);font-weight:600}
+.pri:hover{filter:brightness(1.1)}
+.dng{color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],input[type=password]{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);width:100%}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.shell{height:100%;display:grid;grid-template-rows:56px minmax(0,1fr)}
+header{background:var(--hd);color:#eef2fb;display:flex;align-items:center;gap:16px;padding:0 20px}
+header .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+header .logo{font-family:"Great Vibes",cursive;font-size:30px;line-height:1;color:#9db0ff}
+header .file{flex:1;min-width:0;text-align:center;color:#9aa8c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .btn,header button{background:transparent;color:#eef2fb;border-color:#3a4a6b}
+header .pri{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr) 288px;min-height:0}
+aside{background:var(--pn);padding:18px 16px;display:flex;flex-direction:column;gap:22px;overflow-y:auto}
+#L{border-right:1px solid var(--bd)}#R{border-left:1px solid var(--bd)}
+.sec{display:flex;flex-direction:column;gap:9px}
+.sec h2{font-size:13px;font-weight:700;margin:0;color:var(--fg)}
+.row{display:flex;gap:6px}.row>*{flex:1}
+small,.mut{color:var(--mut);font-size:12.5px}
+#sigbox{min-height:108px;border:1.5px dashed var(--bd);border-radius:10px;display:grid;place-items:center;text-align:center;padding:10px;color:var(--mut);cursor:pointer;background:repeating-conic-gradient(#8881 0 25%,transparent 0 50%) 0 0/16px 16px}
+#sigbox:hover,#sigbox.over{border-color:var(--ac)}
+#sigbox.has{border-style:solid;border-color:var(--ok);cursor:grab}
+#sigbox img{max-width:100%;max-height:92px;display:block}
+#hint{background:color-mix(in srgb,var(--ok) 13%,transparent);border-radius:8px;padding:8px 10px;font-size:12.5px}
+.sw{display:flex;gap:6px}.sw button{flex:1;padding:5px 8px;font-size:12.5px}.sw button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+#lib{display:flex;gap:8px;flex-wrap:wrap}
+.th{position:relative;width:76px;height:46px;border:1px solid var(--bd);border-radius:6px;background:#fff;cursor:pointer;display:grid;place-items:center;padding:3px}
+.th:hover{border-color:var(--ac)}.th img{max-width:100%;max-height:100%}
+.th b{position:absolute;top:-8px;right:-8px;width:18px;height:18px;border-radius:50%;background:var(--pn);color:var(--fg);border:1px solid var(--bd);font-size:12px;line-height:16px;text-align:center;display:none}.th:hover b{display:block}
+main{overflow-y:auto;background:var(--vw);min-width:0;position:relative}
+#nav{position:sticky;top:0;z-index:30;display:flex;justify-content:center;align-items:center;gap:8px;height:52px;background:var(--pn);border-bottom:1px solid var(--bd)}
+#nav .sep{width:1px;height:24px;background:var(--bd);margin:0 10px}
+#nav .pn{display:flex;align-items:center;gap:8px;color:var(--mut)}
+#nav .pn input{width:54px;text-align:center;font-weight:700;padding:5px 4px;color:var(--ac)}
+#zl{min-width:48px;text-align:center;font-weight:600}
+#stage{padding:26px 28px 60px;display:flex;flex-direction:column;align-items:center}
+#drop{margin-top:6vh;width:100%;max-width:640px;border:2px dashed var(--bd);border-radius:16px;padding:70px 30px;text-align:center;background:var(--pn)}
+#drop.over{border-color:var(--ac)}
+#drop h3{font-size:22px;margin:0 0 8px;letter-spacing:-.01em}
+#pages{--pw:800px;display:flex;flex-direction:column;gap:20px;align-items:center;width:100%}
+.page{position:relative;width:var(--pw);background:#fff;box-shadow:0 2px 14px #0f1b3326;overflow:hidden;flex:none}
+.page canvas{position:absolute;inset:0;width:100%;height:100%}
+.page .no{position:absolute;right:8px;bottom:6px;font-size:11px;color:#667;background:#fffc;padding:0 6px;border-radius:6px;z-index:1}
+.page.dropok{outline:3px solid var(--ac);outline-offset:-3px}
+.hasig .page{cursor:copy}
+.ph{position:absolute;cursor:move;border:1px dashed transparent;z-index:2}
+.ph:hover,.ph.sel{border-color:var(--ac)}
+.ph img{width:100%;display:block;pointer-events:none;user-select:none}
+.ph .x{position:absolute;top:-12px;right:-12px;width:24px;height:24px;padding:0;border-radius:50%;line-height:1;font-size:14px;display:none}
+.ph .rs{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:3px;background:var(--ac);cursor:nwse-resize;display:none}
+.ph.sel .x,.ph.sel .rs,.ph:hover .x,.ph:hover .rs{display:block}
+#edit{display:flex;flex-direction:column;gap:10px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;font-size:12.5px;color:var(--mut)}
+.keys dt{margin:0}.keys dd{margin:0}
+kbd{font:600 11px Inter,sans-serif;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:1px 6px;color:var(--fg)}
+#status{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:70vw}
+#status.show{opacity:1}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--pn);color:var(--fg);padding:20px;max-width:94vw}
+dialog::backdrop{background:#0a122399}
+dialog h3{margin:0 0 10px;font-size:16px}
+#pad,#tcv{width:600px;max-width:100%;aspect-ratio:2/1;background:#fff;border:1px solid var(--bd);border-radius:10px;display:block}
+#pad{touch-action:none;cursor:crosshair}
+#tcv{aspect-ratio:1120/360}
+.fonts{display:flex;gap:8px;margin:10px 0}.fonts button{flex:1;font-size:24px;padding:6px}.fonts button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+:root{--s-bg:#f3f6fb;--s-surf:#fff;--s-ink:#141c2b;--s-muted:#5d6a7e;--s-line:#dce3ee;--s-soft:color-mix(in srgb,#25b3d1 13%,#fff);--s-acc:#25b3d1;--s-on:#06323c;--s-ok:#3f8f0a;--s-bad:#d12f3c;--s-warn:#b45309;--s-view:#e6ecf5;--s-shadow:0 1px 2px #0f1b330d,0 10px 30px #0f1b3312;--font:"Plus Jakarta Sans","Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;--display:"Bricolage Grotesque","Hind Siliguri",system-ui,sans-serif;--bg:var(--s-bg);--pn:var(--s-surf);--fg:var(--s-ink);--mut:var(--s-muted);--bd:var(--s-line);--ac:var(--s-acc);--acf:var(--s-on);--ok:var(--s-ok);--bad:var(--s-bad);--vw:var(--s-view);--hd:var(--s-surf)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s-bg:#0d1118;--s-surf:#161b23;--s-ink:#eaeef4;--s-muted:#9aa5b5;--s-line:#2a323d;--s-soft:color-mix(in srgb,#4cc9e2 16%,#161b23);--s-acc:#4cc9e2;--s-ok:#7fdc4a;--s-bad:#ff7b86;--s-warn:#fbbf24;--s-view:#0a0e14;--s-shadow:0 1px 2px #0006,0 10px 30px #0006;color-scheme:dark}}
+:root[data-theme="dark"]{--s-bg:#0d1118;--s-surf:#161b23;--s-ink:#eaeef4;--s-muted:#9aa5b5;--s-line:#2a323d;--s-soft:color-mix(in srgb,#4cc9e2 16%,#161b23);--s-acc:#4cc9e2;--s-ok:#7fdc4a;--s-bad:#ff7b86;--s-warn:#fbbf24;--s-view:#0a0e14;--s-shadow:0 1px 2px #0006,0 10px 30px #0006;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+body{font-family:var(--font)!important;-webkit-font-smoothing:antialiased}
+.sh{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:12px 24px;padding-top:calc(12px + env(safe-area-inset-top,0px));background:var(--s-surf);border-bottom:1px solid var(--s-line);color:var(--s-ink)}
+.sh .ic{width:46px;height:46px;border-radius:15px;background:var(--s-acc);color:var(--s-on);display:grid;place-items:center;flex:none;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+.sh .ic .i{width:24px;height:24px}
+.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;width:1.15em;height:1.15em}
+.sh h1{font:800 1.3rem/1.1 var(--display);letter-spacing:-.02em;margin:0;color:var(--s-ink)}
+.sh p{margin:3px 0 0;color:var(--s-muted);font-size:.85rem}
+.sh .badge{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--s-ok);background:color-mix(in srgb,var(--s-ok) 12%,var(--s-surf));border-radius:99px;padding:6px 13px;white-space:nowrap}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--s-muted);font-size:.85rem;font-weight:600;counter-reset:s}
+.steps li{display:flex;align-items:center;gap:7px;counter-increment:s}
+.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--s-acc);color:var(--s-on);display:grid;place-items:center;font-size:.75rem;font-weight:700}
+@media (max-width:1000px){.steps{order:9;flex-basis:100%}}
+@media (max-width:520px){.sh{padding:10px 14px}.sh .badge{display:none}}
+#drop{position:relative;border:2px dashed color-mix(in srgb,var(--s-acc) 55%,var(--s-line))!important;border-radius:22px!important;background:linear-gradient(165deg,var(--s-soft),var(--s-surf) 70%)!important}
+#drop:hover,#drop.over,#drop:focus-visible{border-color:var(--s-acc)!important;transform:translateY(-1px)}
+#drop::before{content:"↑";display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:var(--s-acc);color:var(--s-on);font-size:1.6rem;font-weight:700;box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 35%,transparent)}
+:focus-visible{outline:2px solid var(--s-acc);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body{min-width:0!important}
+.shell{grid-template-rows:auto minmax(0,1fr)!important}
+.sh .brand{display:block;font:800 1.3rem/1.1 var(--display);letter-spacing:-.02em}
+.sh .file{flex:1;min-width:120px;text-align:right;color:var(--s-muted)}
+.sh .btn,.sh button{background:var(--s-surf);color:var(--s-ink);border-color:var(--s-line)}
+.sh .pri{background:var(--s-acc);color:var(--s-on);border-color:var(--s-acc);box-shadow:0 8px 18px color-mix(in srgb,var(--s-acc) 30%,transparent)}
+button,.btn{border-radius:99px;padding:8px 15px}
+.fonts button,.sw button,.q{border-radius:12px}
+.fonts button{padding:6px}
+dialog,#drop{border-radius:22px}
+#drop{padding:56px 24px;box-shadow:var(--s-shadow)}
+aside{padding:20px 18px}
+@media (max-width:1000px){html,body{height:auto}.shell{height:auto;display:block}.app{display:block}aside{border:0!important;border-bottom:1px solid var(--s-line)!important}main{min-height:75vh}#stage{padding:18px 10px 60px}#nav{flex-wrap:wrap;height:auto;padding:8px}#R{display:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="sh">
+  <span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg></span><div class="brand">PDF Signer</div><ol class="steps"><li>Open PDF</li><li>Add signature</li><li>Place &amp; download</li></ol>
+  <div class="file" id="fname">No file open</div>
+  <label class="btn">Open PDF<input id="file" type="file" accept="application/pdf" hidden></label>
+  <button id="dl" class="pri" disabled>Download signed PDF</button>
+</header>
+<div class="app">
+<aside id="L">
+  <section class="sec">
+    <h2>Your signature</h2>
+    <div class="row"><button id="up" class="pri">Upload</button><button id="draw">Draw</button><button id="type">Type</button></div>
+    <div id="sigbox" tabindex="0" role="button">Drop a signature image here, or press Ctrl+V to paste</div>
+    <input id="sigf" type="file" accept="image/*" hidden>
+    <div id="hint" hidden>Drag the signature onto a page, or click anywhere on a page to place it.</div>
+    <div id="thr" class="sec" hidden>
+      <small>Ink colour</small>
+      <div class="sw" id="colors"><button data-c="o" class="on">Original</button><button data-c="k">Black</button><button data-c="b">Blue</button></div>
+      <div id="thrw" hidden><small>Background removal. Raise it if strokes get cut off, lower it if specks remain.</small><input id="thrr" type="range" min="140" max="250" value="225"></div>
+      <button id="savelib" disabled>Save to my signatures</button>
+    </div>
+    <div id="libw" class="sec" hidden><small>Saved signatures. Click one to use it.</small><div id="lib"></div></div>
+  </section>
+  <section class="sec">
+    <h2>Place on pages</h2>
+    <div class="row"><button class="q" data-q="cur">This page</button><button class="q" data-q="all">All pages</button><button class="q" data-q="last">Last page</button></div>
+    <input id="range" type="text" placeholder="e.g. 1, 5, 10-20" aria-label="Page list">
+    <button id="copy">Place on listed pages</button>
+    <div class="row"><button id="undo" disabled>Undo</button><button id="clear" class="dng" disabled>Clear all</button></div>
+    <small>Place one signature where you want it, then copy it to the same spot on other pages.</small>
+  </section>
+  <small>Your PDF stays in this browser. Nothing is uploaded.</small>
+</aside>
+
+<main>
+  <div id="nav">
+    <button id="prev" disabled>Previous</button>
+    <div class="pn">Page <input id="goto" type="text" inputmode="numeric" value="–" aria-label="Page number" disabled> of <span id="tot">–</span></div>
+    <button id="next" disabled>Next</button>
+    <span class="sep"></span>
+    <button id="zo" aria-label="Zoom out">−</button><span id="zl">100%</span><button id="zi" aria-label="Zoom in">+</button><button id="zf">Fit width</button>
+  </div>
+  <section id="stage">
+    <div id="drop"><h3>Drop your PDF here</h3><p class="mut" style="margin:0 0 18px;font-size:14px">or choose a file from your computer.</p><label class="btn pri">Choose PDF<input id="file2" type="file" accept="application/pdf" hidden></label></div>
+    <div id="pages"></div>
+  </section>
+</main>
+
+<aside id="R">
+  <section class="sec">
+    <h2>Selected signature</h2>
+    <p id="noSel" class="mut" style="margin:0">Click a signature on a page to resize, rotate or move it.</p>
+    <div id="edit" hidden>
+      <label><small>Size: <span id="sv">22</span>%</small><input id="esz" type="range" min="5" max="70" value="22"></label>
+      <label><small>Rotation: <span id="rv">0</span>°</small><input id="erot" type="range" min="-45" max="45" value="0"></label>
+      <div class="row"><button id="eapp">Same size everywhere</button><button id="edup">Duplicate</button></div>
+      <button id="edel" class="dng">Delete signature</button>
+    </div>
+  </section>
+  <section class="sec"><h2>Summary</h2><div id="sum" class="mut" style="font-size:13px">No signatures placed yet.</div></section>
+  <section class="sec"><h2>Shortcuts</h2>
+    <dl class="keys"><dt><kbd>Page Up</kbd> <kbd>Page Down</kbd></dt><dd>Change page</dd><dt><kbd>←↑→↓</kbd></dt><dd>Nudge selected (Shift = more)</dd><dt><kbd>Del</kbd></dt><dd>Remove selected</dd><dt><kbd>Esc</kbd></dt><dd>Deselect</dd><dt><kbd>Ctrl+Z</kbd></dt><dd>Undo</dd></dl>
+  </section>
+</aside>
+</div>
+</div>
+
+<dialog id="dlg"><h3>Draw your signature</h3><canvas id="pad" width="1120" height="560"></canvas>
+<div class="row" style="margin-top:12px"><button id="pclr">Clear</button><button id="pcan">Cancel</button><button id="pok" class="pri">Use this</button></div></dialog>
+
+<dialog id="tdlg"><h3>Type your signature</h3><input id="ttxt" type="text" placeholder="Your name" maxlength="40" aria-label="Your name">
+<div class="fonts" id="fonts"></div><canvas id="tcv" width="1120" height="360"></canvas>
+<div class="row" style="margin-top:12px"><button id="tcan">Cancel</button><button id="tok" class="pri">Use this</button></div></dialog>
+
+<dialog id="pwd"><form method="dialog"><h3>Password required</h3><p id="pwm" class="mut" style="margin:0 0 10px">This PDF is protected. Enter its password to open it.</p><input id="pwi" type="password" aria-label="PDF password" autocomplete="off">
+<div class="row" style="margin-top:12px"><button type="button" id="pwc">Cancel</button><button value="ok" class="pri">Open</button></div></form></dialog>
+
+<div id="status" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let pdf=null,bytes=null,fileName='signed.pdf',sig=null,sigAR=.3,pls=[],last=null,pages=[],io=null,uid=0,cur=1,hist=[],orig=null,defW=.22,base=null,color='o',zoom=1,fit=800,gen=0,zt=0,queue=[],busy=false;
+const MIME='text/x-signature',COL={o:null,k:'#111111',b:'#1736b8'};
+const main=$('main'),drop=$('#drop');
+const st=t=>{const s=$('#status');s.textContent=t||'';s.classList.toggle('show',!!t);clearTimeout(st.t);if(t)st.t=setTimeout(()=>s.classList.remove('show'),4200)};
+const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$('dialog[open]');
+const frame=()=>new Promise(r=>requestAnimationFrame(r));
+
+/* ---------- saved signature ---------- */
+try{const s=JSON.parse(localStorage.getItem('sig')||'null');if(s&&s.u){sig=s.u;sigAR=s.ar;showSig()}}catch(e){}
+function showSig(){
+  $('#thr').hidden=false;const b=$('#sigbox');b.innerHTML='';const i=new Image();i.src=sig;i.alt='Your signature';i.draggable=true;b.appendChild(i);
+  b.classList.add('has');b.draggable=true;$('#hint').hidden=false;$('#stage').classList.add('hasig');b.title='Drag onto the PDF';
+  pls.forEach(p=>{p.src=sig;p.ar=sigAR;p.el.querySelector('img').src=sig});
+}
+
+/* ---------- open PDF ---------- */
+$('#file').onchange=$('#file2').onchange=e=>{e.target.files[0]&&openFile(e.target.files[0]);e.target.value=''};
+const isSigDrag=e=>e.dataTransfer&&[...e.dataTransfer.types].includes(MIME);
+addEventListener('dragover',e=>{e.preventDefault();if(!isSigDrag(e)&&!pdf)drop.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+addEventListener('drop',e=>{
+  e.preventDefault();drop.classList.remove('over');
+  if(isSigDrag(e))return;
+  const f=e.dataTransfer.files[0];if(!f)return;
+  if(/pdf/i.test(f.type+f.name))openFile(f);else if(/^image\//.test(f.type))loadSigFile(f);
+});
+addEventListener('paste',e=>{const f=[...(e.clipboardData?e.clipboardData.files:[])].find(x=>/^image\//.test(x.type));if(f)loadSigFile(f)});
+addEventListener('beforeunload',e=>{if(pls.length){e.preventDefault();e.returnValue=''}});
+$('#sigbox').onclick=e=>{if(!sig||e.ctrlKey||e.metaKey)$('#sigf').click()};
+$('#sigbox').onkeydown=e=>{if(e.key==='Enter')$('#sigf').click()};
+$('#sigf').onchange=e=>{e.target.files[0]&&loadSigFile(e.target.files[0]);e.target.value=''};
+$('#thrr').oninput=()=>orig&&applyThr();
+$('#sigbox').addEventListener('dragstart',e=>{
+  if(!sig){e.preventDefault();return}
+  const f=pages[1],pw=f?f.div.clientWidth:600,w=Math.round(pw*defW),h=Math.round(w*sigAR);
+  const g=new Image();g.src=sig;g.style.cssText='position:fixed;top:-2000px;left:0;width:'+w+'px;height:'+h+'px;opacity:.9';
+  document.body.appendChild(g);
+  e.dataTransfer.setData(MIME,'1');e.dataTransfer.setData('text/plain','sig');e.dataTransfer.effectAllowed='copy';
+  e.dataTransfer.setDragImage(g,w/2,h/2);setTimeout(()=>g.remove(),0);
+});
+
+function askPw(wrong){
+  return new Promise(res=>{
+    const d=$('#pwd');$('#pwi').value='';$('#pwm').textContent=wrong?'That password is incorrect. Try again.':'This PDF is protected. Enter its password to open it.';
+    d.returnValue='';$('#pwc').onclick=()=>d.close();d.onclose=()=>res(d.returnValue==='ok'?$('#pwi').value:null);d.showModal();
+  });
+}
+async function openFile(f){
+  if(!/pdf/i.test(f.type+f.name)){st('Please choose a PDF file.');return}
+  if(pls.length&&!confirm('Opening a new PDF removes the signatures you placed. Continue?'))return;
+  st('Loading PDF…');
+  try{
+    const buf=await f.arrayBuffer();let doc,pw,wrong=false;
+    for(;;){
+      try{doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),password:pw}).promise;break}
+      catch(e){
+        if(e&&e.name==='PasswordException'){pw=await askPw(wrong);wrong=true;if(pw===null){st('Cancelled.');return}}
+        else throw e;
+      }
+    }
+    if(pdf){try{pdf.destroy()}catch(e){}}
+    gen++;queue=[];pdf=doc;bytes=buf;fileName=f.name.replace(/\.pdf$/i,'')+'-signed.pdf';
+    await buildPages();
+    $('#fname').textContent=f.name+' · '+pdf.numPages+(pdf.numPages===1?' page':' pages');
+    drop.hidden=true;$('#dl').disabled=false;$('#goto').disabled=false;cur=1;main.scrollTop=0;showCur();st('');
+  }catch(e){console.error(e);st('Could not open this PDF. Check that the file is valid and not damaged.')}
+}
+
+async function buildPages(){
+  if(io)io.disconnect();
+  pages.forEach(p=>p&&unrender(p));
+  const box=$('#pages'),g=gen;box.innerHTML='';pls=[];last=null;hist=[];pages=[null];updBtns();mark();
+  io=new IntersectionObserver(es=>es.forEach(en=>{
+    const p=pages[+en.target.dataset.n];if(!p)return;p.vis=en.isIntersecting;en.isIntersecting?enqueue(p):unrender(p);
+  }),{root:main,rootMargin:'1400px 0px'});
+  for(let i=1;i<=pdf.numPages;i++){
+    if(g!==gen)return;
+    const pg=await pdf.getPage(i),v=pg.getViewport({scale:1});
+    const div=document.createElement('div');div.className='page';div.dataset.n=i;div.style.aspectRatio=v.width+'/'+v.height;
+    div.insertAdjacentHTML('beforeend','<span class="no">'+i+' / '+pdf.numPages+'</span>');
+    div.addEventListener('click',e=>onPageClick(e,i));
+    div.addEventListener('dragover',e=>{if(isSigDrag(e)){e.preventDefault();e.dataTransfer.dropEffect='copy';div.classList.add('dropok')}});
+    div.addEventListener('dragleave',e=>{if(!div.contains(e.relatedTarget))div.classList.remove('dropok')});
+    div.addEventListener('drop',e=>{if(!isSigDrag(e))return;e.preventDefault();e.stopPropagation();div.classList.remove('dropok');placeAt(i,e.clientX,e.clientY)});
+    box.appendChild(div);
+    pages.push({n:i,page:pg,w:v.width,h:v.height,div,canvas:null,vis:false,gen:g});
+    io.observe(div);
+    if(i%8===0){st('Preparing pages… '+i+'/'+pdf.numPages);await frame()}
+  }
+  st('');applyZoom(false);
+}
+
+/* one page renders at a time, nearest to the reader first, so big files never freeze the screen */
+function enqueue(p){if(p.canvas||p.queued)return;p.queued=true;queue.push(p);pump()}
+async function pump(){
+  if(busy)return;busy=true;
+  while(queue.length){
+    queue.sort((a,b)=>Math.abs(a.n-cur)-Math.abs(b.n-cur));
+    const p=queue.shift();p.queued=false;
+    if(!p.vis||p.canvas||p.gen!==gen)continue;
+    try{
+      const cssW=p.div.clientWidth||600,dpr=Math.min(devicePixelRatio||1,2),vp=p.page.getViewport({scale:cssW/p.w*dpr});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      p.task=p.page.render({canvasContext:c.getContext('2d'),viewport:vp});await p.task.promise;p.task=null;
+      if(p.vis&&p.gen===gen){p.div.prepend(c);p.canvas=c;p.cw=cssW}else c.width=0;
+    }catch(e){if(!e||e.name!=='RenderingCancelledException')console.error(e)}
+  }
+  busy=false;
+}
+function unrender(p){if(p.task){try{p.task.cancel()}catch(e){}p.task=null}if(p.canvas){p.canvas.remove();p.canvas.width=0;p.canvas=null}}
+
+/* ---------- zoom, page navigation ---------- */
+function applyZoom(keep){
+  const r=main.scrollTop/(main.scrollHeight||1);
+  fit=Math.max(420,Math.min(1200,main.clientWidth-64));
+  $('#pages').style.setProperty('--pw',Math.round(fit*zoom)+'px');$('#zl').textContent=Math.round(zoom*100)+'%';
+  if(keep)main.scrollTop=r*main.scrollHeight;
+  clearTimeout(zt);zt=setTimeout(()=>{pages.forEach(p=>{if(!p)return;if(p.canvas&&Math.abs(p.cw-p.div.clientWidth)>2)unrender(p);if(p.vis)enqueue(p)});onScroll()},150);
+}
+const setZoom=z=>{zoom=Math.max(.5,Math.min(2.5,Math.round(z*10)/10));applyZoom(true)};
+$('#zi').onclick=()=>setZoom(zoom+.1);$('#zo').onclick=()=>setZoom(zoom-.1);$('#zf').onclick=()=>setZoom(1);
+addEventListener('resize',()=>applyZoom(true));
+let tick=false;
+main.addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(()=>{tick=false;onScroll()})}},{passive:true});
+function onScroll(){
+  if(!pdf||pages.length<2)return;
+  const top=main.getBoundingClientRect().top,h=main.clientHeight;let lo=1,hi=pages.length-1;
+  while(lo<hi){const m=(lo+hi)>>1;pages[m].div.getBoundingClientRect().bottom>top+h*.4?hi=m:lo=m+1}
+  cur=lo;showCur();
+}
+function showCur(){
+  if(!pdf)return;
+  const g=$('#goto');if(document.activeElement!==g)g.value=cur;
+  $('#tot').textContent=pdf.numPages;$('#prev').disabled=cur<=1;$('#next').disabled=cur>=pdf.numPages;
+}
+function go(n){
+  if(!pdf)return;n=Math.max(1,Math.min(pdf.numPages,n));cur=n;
+  main.scrollTop+=pages[n].div.getBoundingClientRect().top-main.getBoundingClientRect().top-62;showCur();
+}
+$('#next').onclick=()=>go(cur+1);$('#prev').onclick=()=>go(cur-1);
+$('#goto').onfocus=e=>e.target.select();
+$('#goto').onkeydown=e=>{if(e.key==='Enter'){const n=parseInt(e.target.value,10);e.target.blur();if(n>=1)go(n);else showCur()}};
+$('#goto').onblur=showCur;
+
+/* ---------- placements ---------- */
+function updBtns(){$('#clear').disabled=!pls.length;$('#undo').disabled=!hist.length}
+function pos(p){p.el.style.left=p.x*100+'%';p.el.style.top=p.y*100+'%';p.el.style.width=p.w*100+'%';p.el.style.transform=p.rot?'rotate('+p.rot+'deg)':''}
+function removePl(p){p.el.remove();pls=pls.filter(q=>q!==p);if(last===p)last=null;hist=hist.map(g=>g.filter(q=>q!==p)).filter(g=>g.length)}
+function addPl(n,x,y,w,rot=0,quiet){
+  const p={id:++uid,n,x,y,w,rot,src:sig,ar:sigAR},el=document.createElement('div');
+  el.className='ph';el.innerHTML='<img alt="Signature"><button class="x" aria-label="Delete">×</button><div class="rs"></div>';
+  el.querySelector('img').src=p.src;p.el=el;pos(p);
+  el.addEventListener('pointerdown',e=>{if(!e.target.closest('.x'))drag(p,e,!!e.target.closest('.rs'))});
+  el.querySelector('.x').onclick=e=>{e.stopPropagation();removePl(p);mark();updBtns()};
+  el.addEventListener('click',e=>e.stopPropagation());
+  pages[n].div.appendChild(el);pls.push(p);last=p;if(!quiet){mark();updBtns()}return p;
+}
+function ranges(a){
+  const o=[];for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(j>i?a[i]+'–'+a[j]:''+a[i]);i=j+1}
+  const s=o.join(', ');return s.length>220?s.slice(0,220)+'…':s;
+}
+function mark(){
+  pls.forEach(q=>q.el.classList.toggle('sel',q===last));
+  $('#edit').hidden=!last;$('#noSel').hidden=!!last;
+  if(last){$('#esz').value=Math.round(last.w*100);$('#sv').textContent=Math.round(last.w*100);$('#erot').value=last.rot||0;$('#rv').textContent=last.rot||0}
+  const u=[...new Set(pls.map(q=>q.n))].sort((a,b)=>a-b);
+  $('#sum').textContent=pls.length?pls.length+(pls.length===1?' signature':' signatures')+' on '+(u.length===1?'page ':'pages ')+ranges(u)+'.':'No signatures placed yet.';
+}
+function drag(p,e,resize){
+  e.preventDefault();e.stopPropagation();last=p;mark();
+  const r=p.el.parentElement.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,ow=p.w;
+  const hOf=w=>w*p.ar*r.width/r.height;
+  const mv=ev=>{
+    const dx=(ev.clientX-sx)/r.width,dy=(ev.clientY-sy)/r.height;
+    if(resize){p.w=Math.max(.05,Math.min(1-p.x,ow+dx));defW=p.w;$('#esz').value=Math.round(p.w*100);$('#sv').textContent=Math.round(p.w*100)}
+    else{p.x=Math.max(0,Math.min(1-p.w,ox+dx));p.y=Math.max(0,Math.min(1-hOf(p.w),oy+dy))}
+    pos(p);
+  };
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);
+}
+function placeAt(n,cx,cy){
+  if(!sig)return;
+  const r=pages[n].div.getBoundingClientRect(),w=defW,h=w*sigAR*r.width/r.height;
+  const x=Math.max(0,Math.min(1-w,(cx-r.left)/r.width-w/2)),y=Math.max(0,Math.min(1-h,(cy-r.top)/r.height-h/2));
+  hist.push([addPl(n,x,y,w)]);updBtns();
+}
+function onPageClick(e,n){if(!sig||e.target.closest('.ph'))return;placeAt(n,e.clientX,e.clientY)}
+function parseRange(s,N){
+  const out=new Set();
+  s.toLowerCase().replace(/\s*[-–]\s*/g,'-').split(/[,\s;]+/).filter(Boolean).forEach(t=>{
+    let m;
+    if(t==='all'){for(let i=1;i<=N;i++)out.add(i)}
+    else if(t==='last')out.add(N);
+    else if(m=t.match(/^(\d+)-(\d+)$/)){const a=Math.min(+m[1],+m[2]),b=Math.max(+m[1],+m[2]);for(let i=Math.max(1,a);i<=Math.min(N,b);i++)out.add(i)}
+    else if(/^\d+$/.test(t)&&+t>=1&&+t<=N)out.add(+t);
+  });
+  return out;
+}
+function putOn(set){
+  if(!pdf){st('Open a PDF first.');return}
+  if(!sig){st('Add a signature first.');return}
+  const ref=last||pls[pls.length-1],grp=[];
+  set.forEach(n=>{
+    const g=pages[n],w=ref?ref.w:.25,h=w*sigAR*g.w/g.h;
+    const x=ref?ref.x:Math.max(0,.97-w),y=ref?ref.y:Math.max(0,1-h-.05);
+    if(pls.some(q=>q.n===n&&Math.abs(q.x-x)<.001&&Math.abs(q.y-y)<.001))return;
+    grp.push(addPl(n,x,y,w,ref?ref.rot:0,true));
+  });
+  if(grp.length){last=grp[grp.length-1];hist.push(grp)}
+  mark();updBtns();st(grp.length?'Signature placed on '+grp.length+(grp.length===1?' page.':' pages.'):'Those pages already have a signature in that spot.');
+}
+$('#copy').onclick=()=>{const s=parseRange($('#range').value,pdf?pdf.numPages:0);if(!s.size){st('Enter pages like 1, 5, 10-20.');return}putOn(s)};
+$('#range').onkeydown=e=>{if(e.key==='Enter')$('#copy').click()};
+$$('.q').forEach(b=>b.onclick=()=>{
+  if(!pdf){st('Open a PDF first.');return}
+  const N=pdf.numPages,q=b.dataset.q;
+  putOn(new Set(q==='all'?Array.from({length:N},(_,i)=>i+1):q==='last'?[N]:[cur]));
+});
+function undo(){const g=hist.pop();if(!g)return;g.forEach(p=>removePl(p));mark();updBtns()}
+$('#undo').onclick=undo;
+$('#clear').onclick=()=>{if(confirm('Remove all signatures from all pages?')){pls.forEach(p=>p.el.remove());pls=[];last=null;hist=[];mark();updBtns()}};
+addEventListener('keydown',e=>{
+  if(typing())return;
+  const k=e.key,m=e.ctrlKey||e.metaKey;
+  if(m&&k.toLowerCase()==='z'){e.preventDefault();undo();return}
+  if(m)return;
+  if(pdf&&k==='PageDown'){e.preventDefault();go(cur+1)}
+  else if(pdf&&k==='PageUp'){e.preventDefault();go(cur-1)}
+  else if(last&&k.startsWith('Arrow')){
+    e.preventDefault();const s=e.shiftKey?.02:.003,g=pages[last.n],h=last.w*last.ar*g.w/g.h;
+    last.x=Math.max(0,Math.min(1-last.w,last.x+(k==='ArrowRight'?s:k==='ArrowLeft'?-s:0)));
+    last.y=Math.max(0,Math.min(1-h,last.y+(k==='ArrowDown'?s:k==='ArrowUp'?-s:0)));pos(last);
+  }
+  else if(!last&&pdf&&k==='ArrowRight'){e.preventDefault();go(cur+1)}
+  else if(!last&&pdf&&k==='ArrowLeft'){e.preventDefault();go(cur-1)}
+  else if(k==='Escape'&&last){last=null;mark()}
+  else if((k==='Delete'||k==='Backspace')&&last){removePl(last);last=pls[pls.length-1]||null;mark();updBtns()}
+});
+
+/* ---------- edit selected ---------- */
+$('#esz').oninput=e=>{if(!last)return;last.w=Math.min(1-last.x,+e.target.value/100);defW=last.w;$('#sv').textContent=Math.round(last.w*100);pos(last)};
+$('#erot').oninput=e=>{if(!last)return;last.rot=+e.target.value;$('#rv').textContent=last.rot;pos(last)};
+$('#eapp').onclick=()=>{if(!last)return;pls.forEach(q=>{q.w=Math.min(1-q.x,last.w);q.rot=last.rot;pos(q)});st('Same size and rotation applied to all signatures.')};
+$('#edup').onclick=()=>{if(!last)return;const p=addPl(last.n,Math.max(0,Math.min(1-last.w,last.x+.03)),Math.max(0,last.y+.03),last.w,last.rot);hist.push([p]);updBtns()};
+$('#edel').onclick=()=>{if(!last)return;removePl(last);last=pls[pls.length-1]||null;mark();updBtns()};
+
+/* ---------- signature image: upload, trim, colour ---------- */
+async function loadSigFile(f){
+  const u=URL.createObjectURL(f);
+  try{
+    const im=new Image();im.src=u;await im.decode();
+    const k=Math.min(1,1200/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);useOrig(c);
+  }catch(e){st('Could not read that image. Try a PNG or JPG.')}
+  URL.revokeObjectURL(u);
+}
+function applyThr(){
+  const t=+$('#thrr').value,c=document.createElement('canvas');c.width=orig.width;c.height=orig.height;
+  const x=c.getContext('2d');x.drawImage(orig,0,0);const id=x.getImageData(0,0,c.width,c.height),d=id.data;
+  for(let i=0;i<d.length;i+=4){const l=(d[i]+d[i+1]+d[i+2])/3;if(l>t)d[i+3]=0;else if(l>t-65)d[i+3]=d[i+3]*(t-l)/65}
+  x.putImageData(id,0,0);const tr=trim(c);
+  if(!tr){st('No signature found. Try raising the background removal level.');return}
+  base=tr;rebuild();
+}
+function trim(c){
+  const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=0,y1=0;
+  for(let y=0;y<h;y++)for(let i=0;i<w;i++)if(d[(y*w+i)*4+3]>12){if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<=x0||y1<=y0)return null;
+  const pad=6;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;
+  o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o;
+}
+async function toCanvas(u){const im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);return c}
+function useOrig(c){orig=c;$('#thrw').hidden=false;applyThr()}
+function syncColors(){$$('#colors button').forEach(b=>b.classList.toggle('on',b.dataset.c===color))}
+function rebuild(){
+  const c=document.createElement('canvas');c.width=base.width;c.height=base.height;const x=c.getContext('2d');x.drawImage(base,0,0);
+  if(COL[color]){x.globalCompositeOperation='source-in';x.fillStyle=COL[color];x.fillRect(0,0,c.width,c.height)}
+  sig=c.toDataURL('image/png');sigAR=c.height/c.width;
+  try{localStorage.setItem('sig',JSON.stringify({u:sig,ar:sigAR,b:base.toDataURL(),c:color}))}catch(e){}
+  showSig();$('#savelib').disabled=false;
+}
+$$('#colors button').forEach(b=>b.onclick=()=>{color=b.dataset.c;syncColors();if(base)rebuild()});
+$('#up').onclick=()=>$('#sigf').click();
+
+/* saved signatures */
+let lib=[];try{lib=JSON.parse(localStorage.getItem('sigs')||'[]')}catch(e){}
+function saveLib(){try{localStorage.setItem('sigs',JSON.stringify(lib))}catch(e){st('Browser storage is full.')}}
+function drawLib(){
+  const box=$('#lib');box.innerHTML='';$('#libw').hidden=!lib.length;
+  lib.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='th';d.innerHTML='<img alt="Saved signature"><b title="Delete">×</b>';d.querySelector('img').src=s.b;
+    d.onclick=async()=>{base=await toCanvas(s.b);color=s.c||'o';orig=null;$('#thrw').hidden=true;syncColors();rebuild()};
+    d.querySelector('b').onclick=e=>{e.stopPropagation();lib.splice(i,1);saveLib();drawLib()};
+    box.appendChild(d);
+  });
+}
+$('#savelib').onclick=()=>{const b=base.toDataURL();if(!lib.some(s=>s.b===b)){lib.unshift({b,c:color});lib=lib.slice(0,8);saveLib();drawLib()}st('Signature saved.')};
+drawLib();
+(async()=>{try{const s=JSON.parse(localStorage.getItem('sig')||'null');if(s&&s.b){base=await toCanvas(s.b);color=s.c||'o';syncColors();$('#savelib').disabled=false}}catch(e){}})();
+
+/* draw pad */
+const pad=$('#pad'),pc=pad.getContext('2d');let dr=false,lp=null,inked=false;
+function padClear(){pc.fillStyle='#fff';pc.fillRect(0,0,pad.width,pad.height);inked=false}
+function pp(e){const r=pad.getBoundingClientRect();return[(e.clientX-r.left)*pad.width/r.width,(e.clientY-r.top)*pad.height/r.height]}
+pad.onpointerdown=e=>{dr=true;pad.setPointerCapture(e.pointerId);lp=pp(e);pc.fillStyle='#000';pc.beginPath();pc.arc(lp[0],lp[1],3,0,7);pc.fill();inked=true};
+pad.onpointermove=e=>{if(!dr)return;const q=pp(e);pc.strokeStyle='#000';pc.lineWidth=6;pc.lineCap=pc.lineJoin='round';pc.beginPath();pc.moveTo(lp[0],lp[1]);pc.lineTo(q[0],q[1]);pc.stroke();lp=q};
+pad.onpointerup=pad.onpointercancel=()=>dr=false;
+$('#draw').onclick=()=>{padClear();$('#dlg').showModal()};
+$('#pclr').onclick=padClear;$('#pcan').onclick=()=>$('#dlg').close();
+$('#pok').onclick=()=>{
+  $('#dlg').close();if(!inked)return;
+  const c=document.createElement('canvas');c.width=pad.width;c.height=pad.height;c.getContext('2d').drawImage(pad,0,0);useOrig(c);
+};
+
+/* typed signature */
+const FONTS=['Great Vibes','Dancing Script','Caveat'];let tf=0;
+function typeDraw(){
+  const c=$('#tcv'),x=c.getContext('2d'),t=$('#ttxt').value.trim()||'Your name';
+  x.clearRect(0,0,c.width,c.height);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  let s=190;x.font=s+'px "'+FONTS[tf]+'",cursive';const w=x.measureText(t).width;if(w>1040){s=Math.floor(s*1040/w);x.font=s+'px "'+FONTS[tf]+'",cursive'}
+  x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.fillText(t,c.width/2,c.height/2);
+}
+$('#fonts').innerHTML=FONTS.map((f,i)=>'<button data-i="'+i+'" style="font-family:\''+f+'\',cursive">Aa</button>').join('');
+$$('#fonts button').forEach(b=>b.onclick=()=>{tf=+b.dataset.i;$$('#fonts button').forEach(x=>x.classList.toggle('on',x===b));typeDraw()});
+$('#type').onclick=async()=>{
+  $$('#fonts button').forEach((x,i)=>x.classList.toggle('on',i===tf));$('#tdlg').showModal();$('#ttxt').focus();
+  try{await Promise.all(FONTS.map(f=>document.fonts.load('48px "'+f+'"')))}catch(e){}
+  typeDraw();
+};
+$('#ttxt').oninput=typeDraw;$('#tcan').onclick=()=>$('#tdlg').close();
+$('#tok').onclick=()=>{
+  if(!$('#ttxt').value.trim()){st('Type your name first.');return}
+  const c=document.createElement('canvas');c.width=1120;c.height=360;const x=c.getContext('2d');
+  const s=document.createElement('canvas');s.width=1120;s.height=360;typeDraw();
+  const src=$('#tcv').getContext('2d').getImageData(0,0,1120,360),d=src.data;
+  for(let i=0;i<d.length;i+=4){const l=d[i];d[i]=d[i+1]=d[i+2]=17;d[i+3]=255-l}
+  x.putImageData(src,0,0);const tr=trim(c);$('#tdlg').close();if(!tr)return;
+  orig=null;$('#thrw').hidden=true;base=tr;rebuild();
+};
+
+/* ---------- download ---------- */
+$('#dl').onclick=async()=>{
+  if(!pdf)return;
+  if(!pls.length){st('Place at least one signature first.');return}
+  const b=$('#dl');b.disabled=true;
+  try{
+    st('Creating signed PDF…');await frame();
+    const doc=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true}),ps=doc.getPages(),cache={};
+    for(const p of pls){
+      const im=cache[p.src]||(cache[p.src]=await doc.embedPng(p.src));
+      const pg=ps[p.n-1],cb=pg.getCropBox(),W=cb.width,H=cb.height,r=((pg.getRotation().angle%360)+360)%360;
+      const sw=r%180?H:W,sh=r%180?W:H,w=p.w*sw,h=w*p.ar;
+      const X=(p.x+p.w/2)*sw,Y=p.y*sh+h/2;
+      const [px,py]=r===0?[X,H-Y]:r===90?[Y,X]:r===180?[W-X,Y]:[W-Y,H-X];
+      const ang=-(p.rot||0)+r,f=ang*Math.PI/180;
+      pg.drawImage(im,{x:cb.x+px-(w/2*Math.cos(f)-h/2*Math.sin(f)),y:cb.y+py-(w/2*Math.sin(f)+h/2*Math.cos(f)),width:w,height:h,rotate:PDFLib.degrees(ang)});
+    }
+    const out=await doc.save(),url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
+    const a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),8000);st('Download started: '+fileName);
+  }catch(e){console.error(e);st('Could not save. If the PDF is password-protected, remove the password first.')}
+  b.disabled=false;
+};
+applyZoom(false);
+</script>
+<script>addEventListener("message",function(e){var t=e.data&&e.data.theme;if(t==="dark"||t==="light")document.documentElement.dataset.theme=t})</script>
+</body>
+</html>
