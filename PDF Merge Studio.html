@@ -96,6 +96,30 @@ body{display:flex!important;flex-direction:column}
 input[type=text]{border-radius:12px!important;padding:11px 13px!important}
 #drop{padding:22px 12px!important}
 @media (max-width:820px){body{display:block!important;height:auto}.app{height:auto!important}aside{border-right:0;border-bottom:1px solid var(--s-line)}#files{max-height:240px}}
+
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:var(--s-bg);--surface:var(--s-surf);--side:var(--s-surf);--ink:var(--s-ink);--muted:var(--s-muted);--line:var(--s-line);--accent:var(--s-acc);--accent-ink:var(--s-on);--danger:var(--s-bad);--soft:var(--s-soft)}}
+:root[data-theme="dark"]{--bg:var(--s-bg);--surface:var(--s-surf);--side:var(--s-surf);--ink:var(--s-ink);--muted:var(--s-muted);--line:var(--s-line);--accent:var(--s-acc);--accent-ink:var(--s-on);--danger:var(--s-bad);--soft:var(--s-soft)}
+[hidden]{display:none!important}
+.hd{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.pos{position:static;cursor:pointer;font-size:.8rem;padding:2px 11px;min-width:32px}
+.chk{position:static;width:22px;height:22px;cursor:pointer}
+.act button{padding:6px 0!important}
+.blk{background:#fff;color:#8a93a6;display:grid;place-items:center;font-size:.8rem;box-shadow:0 1px 5px #0003;border-radius:2px}
+.card.flash{animation:fl 1.5s}@keyframes fl{0%,65%{box-shadow:0 0 0 4px var(--s-acc)}100%{box-shadow:0 0 0 0 transparent}}
+.tools .num{width:72px;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit}
+#rg{width:170px;padding:8px 12px!important}
+.tools .lb{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+#vw{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--s-view)}
+.vb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--surface);border-bottom:1px solid var(--line)}
+.vb .sp{flex:1}
+.vc{flex:1;min-height:0;overflow:auto;display:flex;padding:16px}
+.vc canvas{margin:auto;flex:none;background:#fff;box-shadow:0 4px 24px #0006}
+#ins{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#0008;padding:16px}
+.dlg{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:20px;width:min(420px,100%);display:grid;gap:10px;box-shadow:var(--s-shadow)}
+.dlg label{font-size:.8rem;color:var(--muted)}.dlg .row{display:flex;gap:8px;flex-wrap:wrap}
+.dlg .primary{padding:10px 16px!important;font-size:.9rem}
+.busy .app{pointer-events:none;opacity:.75}
+.mv{display:flex;gap:4px;margin-top:6px}.mvn{flex:1;min-width:0;width:100%;padding:5px 10px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);font:inherit;font-size:.8rem}.mvb{border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:4px 12px;cursor:pointer;font-size:.8rem}.mvb:hover{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -104,9 +128,9 @@ input[type=text]{border-radius:12px!important;padding:11px 13px!important}
 <aside>
     <div id="drop" tabindex="0" role="button" aria-label="Choose PDF files"><b>Drop PDFs here or click to choose</b><span>You can add files in several rounds</span></div>
   <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
-  <div class="sec"><span>FILES</span><span id="fc">০</span></div>
+  <div class="sec"><span>FILES</span><span id="fc">0</span></div>
   <ul id="files"></ul>
-  <div class="hint">File color = line under each page</div>
+  <div class="hint">Click a page to view it full-size. Tick the box to select (Shift = range). File color = line under each page.</div>
   <div class="foot">
     <div><label for="name">Output file name</label><input id="name" type="text" value="merged"></div>
     <button id="merge" class="primary" disabled>Merge &amp; download</button>
@@ -114,7 +138,7 @@ input[type=text]{border-radius:12px!important;padding:11px 13px!important}
 </aside>
 <main>
   <div class="tools">
-    <button class="sm" id="undo" disabled title="Ctrl+Z">↶ Undo</button>
+    <button class="sm" id="undo" disabled title="Ctrl+Z">↶ Undo</button><button class="sm" id="redo" disabled title="Ctrl+Y">↷ Redo</button>
     <button class="sm" id="all">Select all</button>
     <button class="sm" id="first" disabled>⇤ Move to start</button>
     <button class="sm" id="last" disabled>Move to end ⇥</button>
@@ -124,83 +148,120 @@ input[type=text]{border-radius:12px!important;padding:11px 13px!important}
     <button class="sm" id="byfile">Group by file</button>
     <span class="sp"></span><span class="cnt" id="cnt"></span>
   </div>
+  <div class="tools">
+    <label class="lb">Page <input type="number" id="pn" class="num" min="0" value="1"></label>
+    <button class="sm" id="go">Go to</button>
+    <button class="sm" id="insb">＋ Insert after…</button>
+    <button class="sm" id="mvs" disabled>Move selected after</button>
+    <input type="text" id="rg" placeholder="Select pages: 10-20, 25" aria-label="Select pages by range"><button class="sm" id="rgb">Select</button>
+    <button class="sm" id="odd">Odd</button><button class="sm" id="even">Even</button>
+    <button class="sm" id="dup" disabled>⧉ Duplicate</button>
+  </div>
   <div id="bar"><div></div></div>
   <div id="stage"><div id="grid"></div></div>
   <div id="status" role="status">Drag pages to set the order: first page on the left, last on the right.</div>
 </main>
 </div>
 
+<div id="vw" hidden role="dialog" aria-label="Page viewer">
+  <div class="vb"><b id="vt"></b><span class="sp"></span>
+    <button class="sm" id="vp" title="Previous (←)">←</button><button class="sm" id="vn" title="Next (→)">→</button>
+    <button class="sm" id="vzm" title="Zoom out (-)">−</button><button class="sm" id="vf" title="Fit to screen (0)">Fit</button><button class="sm" id="vzp" title="Zoom in (+)">+</button>
+    <button class="sm" id="vr">⟳ Rotate</button><button class="sm" id="vins">＋ Insert after</button><button class="sm d" id="vd">🗑 Delete</button><button class="sm" id="vx" title="Close (Esc)">✕ Close</button></div>
+  <div class="vc" id="vc"></div>
+</div>
+<div id="ins" hidden><div class="dlg"><b id="insT"></b>
+  <label for="insR">Pages to take from the PDF (optional, e.g. 1-3, 5). Empty = all pages.</label>
+  <input type="text" id="insR" placeholder="all pages">
+  <div class="row"><button class="primary" id="insP">Choose PDF…</button><button class="sm" id="insB">Blank page</button><button class="sm" id="insC">Cancel</button></div></div></div>
+<input id="file2" type="file" accept="application/pdf,.pdf" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const libsOk=typeof pdfjsLib!=='undefined'&&typeof PDFLib!=='undefined';
+if(libsOk)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $=id=>document.getElementById(id);
 const bn=n=>String(n);
-let files=[],pages=[],hist=[],uid=0,dragIds=null;
+let files=[],pages=[],hist=[],fut=[],uid=0,dragIds=null,busy=false,anchor=-1;
+const BLANK={id:0,name:'Blank page',color:'#9aa5b5'};
 const thumbs=new Map();
 const fmt=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 function st(m,e){$('status').textContent=m;$('status').className=e?'err':''}
-function snap(){hist.push(pages.map(p=>({...p})));if(hist.length>60)hist.shift()}
-function setPages(np){snap();pages=np;render()}
+const cur=()=>({pages:pages.map(p=>({...p})),files:files.slice()});
+function snap(){hist.push(cur());fut=[];if(hist.length>60)hist.shift()}
+function setPages(np,nf){snap();pages=np;if(nf)files=nf;render()}
+function restore(t){const sel=new Set(selected().map(p=>p.id));pages=t.pages;files=t.files;pages.forEach(p=>p.sel=sel.has(p.id));render()}
+function undo(){if(!hist.length)return;fut.push(cur());restore(hist.pop())}
+function redo(){if(!fut.length)return;hist.push(cur());restore(fut.pop())}
 const selected=()=>pages.filter(p=>p.sel);
 
-async function addFiles(list){
-  let skip=0,bad=[];
+async function addFiles(list,at,range){
+  if(!libsOk){st('The PDF libraries could not load. Check your internet connection and reload the page.',true);return}
+  let skip=0,bad=[],warn=[];
   for(const f of list){
     if(!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))){skip++;continue}
     try{
       st('Reading: '+f.name);
       const buf=await f.arrayBuffer();
       const pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;
-      const id=++uid,color='hsl('+((files.length*53)%360)+' 65% 50%)';
-      files.push({id,name:f.name,size:f.size,buf,pdf,color,n:pdf.numPages});
-      const add=[];for(let i=0;i<pdf.numPages;i++)add.push({id:++uid,f:id,i,rot:0,sel:false});
-      setPages(pages.concat(add));
+      let idx=[...Array(pdf.numPages).keys()];
+      if(range){idx=parseRange(range,pdf.numPages);if(!idx.length){bad.push(f.name+' (no pages match "'+range+'")');continue}}
+      if(await pdf.getPermissions().catch(()=>null))warn.push(f.name);
+      const id=++uid,color='hsl('+((files.length*53)%360)+' 65% 50%)',fo={id,name:f.name,size:f.size,buf,pdf,color,n:pdf.numPages};
+      const add=idx.map(i=>({id:++uid,f:id,i,rot:0,sel:false})),np=pages.slice(),pos=at==null?np.length:Math.min(at,np.length);
+      np.splice(pos,0,...add);if(at!=null)at=pos+add.length;
+      setPages(np,files.concat([fo]));
     }catch(e){bad.push(f.name+(e&&e.name==='PasswordException'?' (password protected)':' (damaged or unreadable)'))}
   }
   const msg=[];if(skip)msg.push(skip+' file(s) skipped: only PDFs are accepted.');if(bad.length)msg.push('Could not read: '+bad.join(', '));
-  st(msg.length?msg.join(' '):'Files added. Now drag pages into the order you want.',!!msg.length);
+  if(warn.length)msg.push('Note: '+warn.join(', ')+' has restrictions and may not merge correctly.');
+  st(msg.length?msg.join(' '):'Added. Click a page to view it, or drag pages to reorder.',!!(skip||bad.length));
 }
 
 function render(){
-  const g=$('grid');g.innerHTML='';
+  io.disconnect();const g=$('grid');g.innerHTML='';
   const fl=$('files');fl.innerHTML='';
   files.forEach(f=>{
     const li=document.createElement('li');li.style.setProperty('--c',f.color);
     li.innerHTML='<span class="n"></span><span class="m"></span><button class="sm d" aria-label="Remove file">✕</button>';
     li.querySelector('.n').textContent=f.name;li.querySelector('.n').title=f.name;
     li.querySelector('.m').textContent=f.n+(f.n===1?' page · ':' pages · ')+fmt(f.size);
-    li.querySelector('button').onclick=()=>{setPages(pages.filter(p=>p.f!==f.id));files=files.filter(x=>x!==f);thumbs.forEach((v,k)=>{if(k.startsWith(f.id+':'))thumbs.delete(k)});render()};
+    li.querySelector('button').onclick=()=>setPages(pages.filter(p=>p.f!==f.id),files.filter(x=>x!==f));
     fl.appendChild(li);
   });
   $('fc').textContent=bn(files.length);
   if(!pages.length){g.innerHTML='<div class="empty"><b>No pages yet</b>Add PDFs from the left panel, then drag pages into order.</div>';g.style.display='block'}
   else g.style.display='grid';
   pages.forEach((p,idx)=>{
-    const f=files.find(x=>x.id===p.f);if(!f)return;
+    const f=p.blank?BLANK:files.find(x=>x.id===p.f);if(!f)return;
     const c=document.createElement('div');c.className='card'+(p.sel?' sel':'');c.draggable=true;c.dataset.id=p.id;c.style.setProperty('--c',f.color);
-    c.innerHTML='<span class="pos"></span><input type="checkbox" class="chk" aria-label="Select"><div class="th"><i>Loading…</i></div><div class="cap"></div><div class="act"><button data-a="s" title="Move to start">⇤</button><button data-a="l" title="Move one step earlier">←</button><button data-a="r" title="Move one step later">→</button><button data-a="e" title="Move to end">⇥</button><button data-a="o" title="Rotate">⟳</button><button data-a="x" class="x" title="Delete">✕</button></div>';
+    c.innerHTML='<div class="hd"><span class="pos" title="Click to select"></span><input type="checkbox" class="chk" aria-label="Select page"></div><div class="th"><i>Loading…</i></div><div class="cap"></div><div class="act"><button data-a="l" title="Move one step earlier">←</button><button data-a="r" title="Move one step later">→</button><button data-a="o" title="Rotate">⟳</button><button data-a="d" title="Duplicate page">⧉</button><button data-a="i" title="Insert a page after this one">＋</button><button data-a="x" class="x" title="Delete">✕</button></div><div class="mv"><input type="number" class="mvn" min="1" max="'+pages.length+'" placeholder="Move to #" aria-label="Move this page to position"><button class="mvb" title="Move this page to that position">Go</button></div>';
     c.querySelector('.pos').textContent=bn(idx+1);
-    c.querySelector('.cap').textContent=f.name+' · p. '+(p.i+1);
+    c.querySelector('.cap').textContent=p.blank?'Blank page':f.name+' · p. '+(p.i+1);
     const chk=c.querySelector('.chk');chk.checked=p.sel;
-    chk.onclick=e=>{e.stopPropagation();p.sel=chk.checked;c.classList.toggle('sel',p.sel);upd()};
-    c.onclick=e=>{if(e.target.closest('button'))return;p.sel=!p.sel;chk.checked=p.sel;c.classList.toggle('sel',p.sel);upd()};
+    chk.onclick=e=>{e.stopPropagation();pick(idx,chk.checked,e.shiftKey,c)};
+    c.querySelector('.pos').onclick=e=>{e.stopPropagation();pick(idx,!p.sel,e.shiftKey,c)};
+    c.onclick=e=>{if(e.target.closest('button,input'))return;if(e.shiftKey||e.ctrlKey||e.metaKey)pick(idx,!p.sel,e.shiftKey,c);else openV(idx)};
     const b=c.querySelectorAll('.act button');
-    b[1].disabled=b[0].disabled=idx===0;b[2].disabled=b[3].disabled=idx===pages.length-1;
+    b[0].disabled=idx===0;b[1].disabled=idx===pages.length-1;
     b.forEach(x=>x.onclick=e=>{e.stopPropagation();act(x.dataset.a,p.id)});
+    const mn=c.querySelector('.mvn'),goTo=()=>moveTo(p.id,parseInt(mn.value));
+    c.querySelector('.mvb').onclick=e=>{e.stopPropagation();goTo()};
+    mn.onclick=e=>e.stopPropagation();mn.onfocus=()=>{c.draggable=false};mn.onblur=()=>{c.draggable=true};
+    mn.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();goTo()}};
     c.ondragstart=e=>{dragIds=p.sel?selected().map(x=>x.id):[p.id];e.dataTransfer.setData('text/plain','p');e.dataTransfer.effectAllowed='move';setTimeout(()=>dragIds.forEach(i=>document.querySelector('[data-id="'+i+'"]')?.classList.add('drag')))};
     c.ondragend=()=>{dragIds=null;clearMarks();document.querySelectorAll('.drag').forEach(x=>x.classList.remove('drag'))};
-    c.ondragover=e=>{if(!dragIds)return;e.preventDefault();e.stopPropagation();clearMarks();const r=c.getBoundingClientRect();c.classList.add(e.clientX<r.left+r.width/2?'before':'after')};
-    c.ondrop=e=>{if(!dragIds)return;e.preventDefault();e.stopPropagation();const after=c.classList.contains('after');clearMarks();movePages(dragIds,p.id,after)};
+    c.ondragover=e=>{if(!dragIds&&![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();e.stopPropagation();clearMarks();const r=c.getBoundingClientRect();c.classList.add(e.clientX<r.left+r.width/2?'before':'after')};
+    c.ondrop=e=>{if(!dragIds&&!e.dataTransfer.files.length)return;e.preventDefault();e.stopPropagation();const after=c.classList.contains('after');clearMarks();if(dragIds)movePages(dragIds,p.id,after);else addFiles([...e.dataTransfer.files],idx+(after?1:0))};
     g.appendChild(c);showThumb(c,f,p);
   });
-  upd();
+  upd();if(!$('vw').hidden)drawV();
 }
 function clearMarks(){document.querySelectorAll('.before,.after').forEach(x=>x.classList.remove('before','after'))}
 function upd(){
   const n=selected().length;
   ['first','last','rot','del'].forEach(i=>$(i).disabled=!n);
-  $('undo').disabled=!hist.length;
+  $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;$('dup').disabled=$('mvs').disabled=!n;$('rev').disabled=$('byfile').disabled=pages.length<2;
   $('merge').disabled=!pages.length;
   $('all').textContent=n&&n===pages.length?'Deselect all':'Select all';
   $('cnt').textContent=pages.length?pages.length+(pages.length===1?' page':' pages')+(n?' · '+n+' selected':''):'';
@@ -212,10 +273,13 @@ function movePages(ids,targetId,after){
   rest.splice(at,0,...mv);setPages(rest);
 }
 function act(a,id){
-  const i=pages.findIndex(p=>p.id===id),np=pages.map(p=>({...p})),[p]=np.splice(i,1);
+  const i=pages.findIndex(p=>p.id===id);if(i<0)return;
+  if(a==='i'){openIns(i+1);return}
+  const np=pages.map(p=>({...p})),[p]=np.splice(i,1);
   if(a==='x'){setPages(np);return}
+  if(a==='d'){np.splice(i,0,p,{...p,id:++uid,sel:false});setPages(np);return}
   if(a==='o'){p.rot=(p.rot+90)%360;np.splice(i,0,p)}
-  else{const t=a==='s'?0:a==='e'?np.length:a==='l'?i-1:i+1;np.splice(t,0,p)}
+  else np.splice(a==='l'?i-1:i+1,0,p);
   setPages(np);
 }
 $('first').onclick=()=>{const s=selected(),r=pages.filter(p=>!p.sel);setPages([...s,...r])};
@@ -225,21 +289,36 @@ $('del').onclick=()=>setPages(pages.filter(p=>!p.sel));
 $('rev').onclick=()=>setPages([...pages].reverse());
 $('byfile').onclick=()=>{const o=new Map(files.map((f,i)=>[f.id,i]));setPages([...pages].sort((a,b)=>o.get(a.f)-o.get(b.f)||a.i-b.i))};
 $('all').onclick=()=>{const v=!(pages.length&&pages.every(p=>p.sel));pages.forEach(p=>p.sel=v);render()};
-$('undo').onclick=undo;
-function undo(){if(!hist.length)return;pages=hist.pop();render()}
+$('undo').onclick=undo;$('redo').onclick=redo;
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
-  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}
-  if((e.ctrlKey||e.metaKey)&&e.key==='a'){e.preventDefault();$('all').click()}
-  if(e.key==='Delete'&&selected().length)$('del').click();
+  if(busy)return;
+  const k=e.key,mod=e.ctrlKey||e.metaKey,kl=k.toLowerCase();
+  if(e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){if(k==='Escape')closeIns();return}
+  if(!$('ins').hidden){if(k==='Escape')closeIns();return}
+  if(!$('vw').hidden){
+    if(k==='Escape')closeV();
+    else if(k==='ArrowLeft'&&vi>0){vi--;vz=1;drawV()}
+    else if(k==='ArrowRight'&&vi<pages.length-1){vi++;vz=1;drawV()}
+    else if(k==='+'||k==='=')zoomV(.25);else if(k==='-')zoomV(-.25);else if(k==='0')zoomV(0);
+    return}
+  if(mod&&kl==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  else if(mod&&kl==='y'){e.preventDefault();redo()}
+  else if(mod&&kl==='a'){e.preventDefault();$('all').click()}
+  else if(k==='Delete'&&selected().length)$('del').click();
 });
 
 // Lazy thumbnails, one at a time so the page stays responsive
 const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);en.target._go()}}),{root:$('stage'),rootMargin:'400px'});
 let q=Promise.resolve();
+function place(th,el,w,h,rot){
+  th.innerHTML='';th.appendChild(el);
+  const sw=rot%180?h:w,sh=rot%180?w:h,s=Math.min(th.clientWidth/sw,th.clientHeight/sh,1);
+  el.style.cssText+=';width:'+w*s+'px;height:'+h*s+'px;max-width:none;max-height:none;transform:rotate('+rot+'deg)';
+}
 function showThumb(card,f,p){
   const th=card.querySelector('.th'),key=f.id+':'+p.i;
-  const put=url=>{th.innerHTML='';const im=new Image();im.src=url;im.alt='';im.style.transform='rotate('+p.rot+'deg)';if(p.rot%180)im.style.maxWidth='170px',im.style.maxHeight='170px';th.appendChild(im)};
+  if(p.blank){const d=document.createElement('div');d.className='blk';d.textContent='Blank';place(th,d,p.w,p.h,p.rot);return}
+  const put=url=>{const im=new Image();im.alt='';im.onload=()=>place(th,im,im.naturalWidth,im.naturalHeight,p.rot);im.src=url};
   if(thumbs.has(key)){put(thumbs.get(key));return}
   card._go=()=>{q=q.then(async()=>{
     try{
@@ -267,18 +346,24 @@ window.addEventListener('drop',e=>{
 });
 
 $('merge').onclick=async()=>{
-  const btn=$('merge');btn.disabled=true;const bar=$('bar').firstElementChild;
+  const btn=$('merge');btn.disabled=true;busy=true;document.body.classList.add('busy');const bar=$('bar').firstElementChild;
   try{
-    const out=await PDFLib.PDFDocument.create(),srcs=new Map();
-    for(let k=0;k<pages.length;k++){
-      const p=pages[k],f=files.find(x=>x.id===p.f);
-      if(!srcs.has(f.id))srcs.set(f.id,await PDFLib.PDFDocument.load(f.buf,{ignoreEncryption:true}));
-      const [cp]=await out.copyPages(srcs.get(f.id),[p.i]);
-      if(p.rot)cp.setRotation(PDFLib.degrees((cp.getRotation().angle+p.rot)%360));
-      out.addPage(cp);
-      bar.style.width=((k+1)/pages.length*100)+'%';
-      if(k%5===0){st('Building: page '+(k+1)+' of '+pages.length);await new Promise(r=>setTimeout(r))}
+    const fl=files.slice(),list=pages.map(p=>({...p})).filter(p=>p.blank||fl.some(f=>f.id===p.f));
+    if(!list.length)throw new Error('There are no pages to merge');
+    const out=await PDFLib.PDFDocument.create(),srcs=new Map(),cp=new Map(),seen=new Map(),need=new Map();
+    list.forEach(p=>{if(p.blank)return;const k=p.f+':'+p.i,r=seen.get(k)||0;seen.set(k,r+1);p.r=r;const g=p.f+':'+r;if(!need.has(g))need.set(g,[]);need.get(g).push(p.i)});
+    let d=0;
+    for(const [g,idx] of need){
+      const fid=+g.split(':')[0],f=fl.find(x=>x.id===fid);
+      if(!srcs.has(fid))srcs.set(fid,await PDFLib.PDFDocument.load(f.buf,{ignoreEncryption:true}));
+      const got=await out.copyPages(srcs.get(fid),idx);idx.forEach((i,j)=>cp.set(g+':'+i,got[j]));
+      d++;bar.style.width=(d/need.size*90)+'%';st('Copying pages… step '+d+' of '+need.size);await new Promise(r=>setTimeout(r));
     }
+    for(const p of list){
+      const pg=p.blank?out.addPage([p.w,p.h]):out.addPage(cp.get(p.f+':'+p.r+':'+p.i));
+      if(p.rot)pg.setRotation(PDFLib.degrees((pg.getRotation().angle+p.rot)%360));
+    }
+    bar.style.width='100%';
     const bytes=await out.save();
     const nm=($('name').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'merged').replace(/\.pdf$/i,'')+'.pdf';
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
@@ -286,8 +371,86 @@ $('merge').onclick=async()=>{
     setTimeout(()=>URL.revokeObjectURL(url),60000);
     st('Done! '+nm+' has '+out.getPageCount()+' pages ('+fmt(bytes.length)+').');
   }catch(e){st('Merge failed: '+(e.message||'unknown error'),true)}
-  finally{btn.disabled=!pages.length;setTimeout(()=>bar.style.width='0',800)}
+  finally{busy=false;document.body.classList.remove('busy');btn.disabled=!pages.length;setTimeout(()=>bar.style.width='0',800)}
 };
+
+// ---- selection, ranges, helpers ----
+function moveTo(id,n){
+  const i=pages.findIndex(p=>p.id===id);if(i<0)return;
+  if(!n||n<1||n>pages.length){st('Type a position from 1 to '+pages.length+'.',true);return}
+  if(n-1===i){st('This page is already at position '+n+'.');return}
+  const np=pages.map(p=>({...p})),[p]=np.splice(i,1);np.splice(n-1,0,p);setPages(np);
+  st('Page '+(i+1)+' moved to position '+n+'.');
+  const c=document.querySelectorAll('.card')[n-1];if(c){c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1500)}
+}
+function parseRange(s,max){const o=new Set();for(const t of s.split(/[,;\s]+/)){if(!t)continue;const m=t.match(/^(\d+)(?:-(\d+))?$/);if(!m)return[];let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];for(let k=Math.max(a,1);k<=Math.min(b,max);k++)o.add(k-1)}return[...o].sort((x,y)=>x-y)}
+async function sizeOf(p){
+  const A4=[595.28,841.89];if(!p)return A4;if(p.blank)return[p.w,p.h];
+  const f=files.find(x=>x.id===p.f);if(!f)return A4;
+  try{const v=(await f.pdf.getPage(p.i+1)).getViewport({scale:1});return[v.width,v.height]}catch(e){return A4}
+}
+function pick(i,v,sh,c){
+  if(sh&&anchor>=0&&anchor!==i){const a=Math.min(anchor,i),b=Math.max(anchor,i);for(let k=a;k<=b;k++)pages[k].sel=v;anchor=i;render();return}
+  pages[i].sel=v;anchor=i;c.classList.toggle('sel',v);c.querySelector('.chk').checked=v;upd();
+}
+const pnv=()=>Math.max(0,parseInt($('pn').value)||0);
+$('go').onclick=()=>{const n=pnv();if(n<1||n>pages.length){st('Enter a page number from 1 to '+pages.length+'.',true);return}const c=document.querySelectorAll('.card')[n-1];if(c){c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1500)}};
+$('mvs').onclick=()=>{
+  const n=pnv(),s=selected();if(!s.length)return;
+  if(n===0){setPages([...s,...pages.filter(p=>!p.sel)]);return}
+  const t=pages[n-1];if(!t||t.sel){st('Type a page number that exists and is not selected, or 0 for the start.',true);return}
+  movePages(s.map(p=>p.id),t.id,true);
+};
+$('rgb').onclick=()=>{const ix=parseRange($('rg').value,pages.length);if(!ix.length){st('Type pages like 10-20, 25',true);return}pages.forEach(p=>p.sel=false);ix.forEach(k=>pages[k].sel=true);anchor=-1;render();st(ix.length+' page(s) selected.')};
+$('odd').onclick=()=>{pages.forEach((p,k)=>p.sel=(k+1)%2===1);render()};
+$('even').onclick=()=>{pages.forEach((p,k)=>p.sel=(k+1)%2===0);render()};
+$('dup').onclick=()=>setPages(pages.flatMap(p=>p.sel?[p,{...p,id:++uid,sel:false}]:[p]));
+
+// ---- insert dialog ----
+let insAt=0;
+function openIns(n){insAt=n;$('insT').textContent=n?'Insert after page '+n:'Insert at the start';$('insR').value='';$('ins').hidden=false}
+function closeIns(){$('ins').hidden=true}
+$('insC').onclick=closeIns;$('ins').onclick=e=>{if(e.target.id==='ins')closeIns()};
+$('insP').onclick=()=>$('file2').click();
+$('file2').onchange=async e=>{const f=[...e.target.files],r=$('insR').value.trim(),n=insAt;e.target.value='';if(!f.length)return;closeIns();await addFiles(f,n,r)};
+$('insB').onclick=async()=>{const n=insAt;closeIns();const[w,h]=await sizeOf(pages[n-1]||pages[n]);const np=pages.slice();np.splice(n,0,{id:++uid,f:0,blank:true,w,h,rot:0,sel:false});setPages(np);st('Blank page added after page '+n+'.')};
+
+// ---- full-page viewer ----
+let vi=-1,vz=1,vtok=0,vtask=null;
+function openV(i){vi=i;vz=1;$('vw').hidden=false;drawV()}
+function closeV(){vi=-1;$('vw').hidden=true;$('vc').innerHTML='';try{vtask&&vtask.cancel()}catch(e){}}
+function zoomV(d){vz=d?Math.min(4,Math.max(.5,vz+d)):1;drawV()}
+async function drawV(){
+  if($('vw').hidden)return;
+  if(vi>=pages.length)vi=pages.length-1;
+  if(vi<0){closeV();return}
+  const p=pages[vi],tok=++vtok,vc=$('vc');
+  $('vt').textContent='Page '+(vi+1)+' / '+pages.length;
+  $('vp').disabled=vi===0;$('vn').disabled=vi===pages.length-1;
+  const cw=vc.clientWidth-32,ch=vc.clientHeight-32,dpr=window.devicePixelRatio||1,cv=document.createElement('canvas');
+  try{
+    if(p.blank){
+      const sw=p.rot%180?p.h:p.w,sh=p.rot%180?p.w:p.h,s=Math.min(cw/sw,ch/sh)*vz;
+      cv.width=cv.height=1;cv.style.width=sw*s+'px';cv.style.height=sh*s+'px';
+    }else{
+      const f=files.find(x=>x.id===p.f),pg=await f.pdf.getPage(p.i+1),rot=(pg.rotate+p.rot)%360,v0=pg.getViewport({scale:1,rotation:rot}),s=Math.min(cw/v0.width,ch/v0.height)*vz;
+      let sc=s*dpr;const area=v0.width*sc*v0.height*sc;if(area>16e6)sc*=Math.sqrt(16e6/area);
+      const v=pg.getViewport({scale:sc,rotation:rot});
+      if(tok!==vtok)return;
+      cv.width=v.width;cv.height=v.height;cv.style.width=v0.width*s+'px';cv.style.height=v0.height*s+'px';
+      try{vtask&&vtask.cancel()}catch(e){}
+      vtask=pg.render({canvasContext:cv.getContext('2d'),viewport:v});await vtask.promise;
+    }
+    if(tok!==vtok)return;
+    vc.innerHTML='';vc.appendChild(cv);
+  }catch(e){if(e&&e.name==='RenderingCancelledException')return;if(tok===vtok)vc.textContent='This page could not be displayed.'}
+}
+$('vx').onclick=closeV;
+$('vp').onclick=()=>{vi--;vz=1;drawV()};$('vn').onclick=()=>{vi++;vz=1;drawV()};
+$('vzm').onclick=()=>zoomV(-.25);$('vzp').onclick=()=>zoomV(.25);$('vf').onclick=()=>zoomV(0);
+$('vr').onclick=()=>act('o',pages[vi].id);$('vd').onclick=()=>act('x',pages[vi].id);$('vins').onclick=()=>openIns(vi+1);
+addEventListener('resize',()=>{if(!$('vw').hidden)drawV()});
+if(!libsOk)st('The PDF libraries could not load. Check your internet connection and reload the page.',true);
 render();
 </script>
 <script>addEventListener("message",function(e){var t=e.data&&e.data.theme;if(t==="dark"||t==="light")document.documentElement.dataset.theme=t})</script>
